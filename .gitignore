@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output & local preview artifacts
+dist/
+screenshots/
+*.local
+*.log
+npm-debug.log*
+
+# Amplify Gen 3 local build artifacts and secrets
+.amplify/
+.secrets/
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

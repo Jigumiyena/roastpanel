@@ -1,0 +1,79 @@
+{
+  "when": "2026-12-23T12:21:57.598Z",
+  "version": "0.2.0",
+  "pass": 1711,
+  "fail": 0,
+  "failures": [],
+  "axe": [
+    {
+      "label": "desktop light initial",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "desktop light KO chungcheong Lv.4 results",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "desktop dark roast results Lv.4",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "desktop light fineprint caption Lv.4",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "desktop light fineprint KO chungcheong Lv.4",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "mobile light roast results Lv.4",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "mobile light fineprint results Lv.4",
+      "violations": 0,
+      "detail": []
+    },
+    {
+      "label": "standalone file:// fineprint Lv.4",
+      "violations": 0,
+      "detail": []
+    }
+  ],
+  "notes": {
+    "matrix": {
+      "combos": 192,
+      "personaCount": 19200,
+      "missingBeats": 0,
+      "badQuotes": 0,
+      "sameBA": 0
+    },
+    "fineprintMatrix": {
+      "fpCombos": 128
+    },
+    "scores": {
+      "en_bloated_v1": 29,
+      "en_cafe_v1": 45,
+      "en_travel_v1": 42,
+      "en_bloated_v2": 87
+    },
+    "truths_en_lv3": "1\nHIGH\nAll sizzle, no steak\n🔥 ROAST\n\nThis is a pile of buzzwords with an exclamation mark for a personality. Big adjectives aren’t features — and “revolutionary” is doing a h*** of a lot of heavy lifting for nothing.\n\n🎯 EVIDENCE\n“Introducing TaskFlow AI — the revolutionary, AI-powered, all-in-one productivity platform that leverages cutting-edge synergy to supercharge your workflow.”\nFOUND IN YOUR TEXT\nrevolutionary\nsynergy\nSeamlessly\ncutting-edge\nnext-gen\n🛠️ TRY THIS INSTEAD\n\nDelete every superlative and replace it with one fact: what changes for the user, in ten words or one number.\n\nBEFORE\nIntroducing TaskFlow AI — the revolutionary, AI-powered, all-in-one productivity platform that leverages cutting-edge synergy to supercharge your workflow.\n↓\nAFTER\n“[Product] turns [40-minute meeting notes] into [a 5-line to-do list] in [30 seconds].”\n2\nMED\nWhat is this, even?\n🔥 ROAST\n\nI’ve read this twice and I still can’t tell a friend what you sell. You built a billboard with a d*** blank space in the middle.\n\n🎯 EVIDENCE\n“Introducing TaskFlow AI — the revolutionary, AI-powered, all-in-one productivity platform that leverages cutting-edge synergy to supercharge your workflow.”\n🛠️ TRY T",
+    "funnel_en_bloated_v1": "Stop would stop scrolling 21/100 Finish read / watch to the end 14/100 Save save or bookmark 4/100 Click click the CTA 2/100",
+    "levels_en": {
+      "lv1": "1\nHIGH\nAll sizzle, no steak\n🔥 ROAST\n\nA lot of big adjectives doing very little work. Fewer buzzwords, more plain facts would land better.\n\n🎯 EVIDENCE\n“Introducing TaskFlow AI — the revolutionary, AI",
+      "lv2": "1\nHIGH\nAll sizzle, no steak\n🔥 ROAST\n\nToo many buzzwords doing the work of actual facts. Big adjectives are not features.\n\n🎯 EVIDENCE\n“Introducing TaskFlow AI — the revolutionary, AI-powered, all-in-",
+      "lv3": "1\nHIGH\nAll sizzle, no steak\n🔥 ROAST\n\nThis is a pile of buzzwords with an exclamation mark for a personality. Big adjectives aren’t features — and “revolutionary” is doing a h*** of a lot of heavy lif",
+      "lv4": "1\nHIGH\nAll sizzle, no steak\n🔥 ROAST\n\nThis is a pile of buzzwords with a f***ing exclamation mark for a personality. Big adjectives aren’t features — they’re what people write when they’ve got nothing to say.\n\n🎯 EVIDENCE\n“Introducing TaskF"
+    },
+    "compare_text": "Input changed V1 BASELINE V2 CURRENT CHANGE Overall score 29 87 +58 pts Verdict SCRAP SHIP IT → Stop 21 78 +57 Stop Finish 14 72 +58 Finish Save 4 52 +48 Save Click 2 43 +41 Click Clarity 38 92 +54 Hook 20 78 +58 Value & price 20 98 +78 Trust & proof 26 94 +68 Craft 58 72 +14 Originality 5 82 +77",
+    "share_card": "🔥 RoastPanel — Simulated AI Panel (pre-launch critique)\nOverall score: 87/100 · Verdict: SHIP IT\nLv.4 Nuclear · EN · Midwestern Polite-Roast: OFF · BEEP: ON\nSimulated funnel (out of 100 panelists): Stop 78 · Finish 72 · Save 52 · Click 43\n\nTop 3 — Roast, Evidence, Fix  ·  🔥 Roast → 🎯 Evidence → 🛠️ Try this instead (Before → After)\n1. [RESPECT] Grudging respect\n   🔥 The price is right there with the offer — no begging, no “contact us.” A f***ing unicorn on a landing page. Respect.\n   🎯 “$9/month after a 14-day free trial.”\n   🛠️ Keep the price and the terms together. One polish: put the ",
+    "fineprint_tos_risk": 99,
+    "fineprint_tos_text": "HIGH\nAuto-renewal trap\n🔥 ROAST\n\nThis subscription renews itself forever, like a f***ing cockroach in a warm kitchen — and the cancel button is hiding somewhere in the fine print.\n\n🎯 EVIDENCE\n“Your plan auto-renews monthly at $39.”\nWHY IT MATTERS\n\nYour card keeps getting charged until you actively cancel — and most people forget.\n\nPLAIN-LANGUAGE TRANSLATION\n\nYou agree to a subscription that renews automatically until you cancel.\n\n🛠️ TRY THIS INSTEAD\n\nPut the renewal date, the amount, and a one-click cancel path in the same sentence as the price.\n\nBEFORE\nYour plan auto-renews monthly at $39.\n"
+  }
+}
