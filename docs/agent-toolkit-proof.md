@@ -1,6 +1,6 @@
 # AWS Agent Toolkit — `aws-amplify` skill install & deployment proof (RoastPanel)
 
-Last updated: 2026-12-23 23:30 KST · Repository commit before this document: `999e53a1f4829b36c0dcf89a7a6586dc6e5fbfce`
+Last updated: 2026-12-23 23:24 KST · Repository commit before this document: `999e53a1f4829b36c0dcf89a7a6586dc6e5fbfce`
 
 The AWS **Amplify Your Ideas** Competition requires:
 
@@ -96,7 +96,7 @@ Nothing was created: no app, no IAM roles and no amplify.jsonc.
 - The workspace has the AWS CLI v2.44.6 and both `aws agent-toolkit` and `aws amplifygen3` commands, but **no AWS CLI credentials**; the only authenticated AWS path was the browser console session.
 - `aws login --remote --region ap-southeast-2` was attempted on 2026-12-22 and did not complete in the remote browser.
 - No Kiro IDE agent session was started. The skill lives in Kiro's skills directory (`~/.kiro/skills/aws-amplify/`) because Kiro is the agent `aws agent-toolkit add-skill` detected.
-- **How the skill has been consulted so far:** on 2026-12-23 (this documentation pass, 23:22–23:40 KST) the installed skill files were read directly and the re-deploy plan in §5 is built from them — `SKILL.md`, `references/getting-started.md` (credentials check, plain-HTML deploy path), `references/deployment-deploy.md` (`deploy`, `-e production`), `references/core-app.md` (`amplify.jsonc`), `references/integration-aws.md` (§ Amazon Bedrock). The app code itself (commit `999e53a`) was written before this pass; no commit in this repository has yet been made *because of* a skill reference.
+- **How the skill has been consulted so far:** on 2026-12-23 (this documentation pass, 23:22–23:24 KST) the installed skill files were read directly and the re-deploy plan in §5 is built from them — `SKILL.md`, `references/getting-started.md` (credentials check, plain-HTML deploy path), `references/deployment-deploy.md` (`deploy`, `-e production`), `references/core-app.md` (`amplify.jsonc`), `references/integration-aws.md` (§ Amazon Bedrock). The app code itself (commit `999e53a`) was written before this pass; no commit in this repository has yet been made *because of* a skill reference.
 
 ---
 

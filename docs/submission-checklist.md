@@ -1,6 +1,6 @@
 # Submission checklist — AWS 「Amplify Your Ideas」 Competition (RoastPanel)
 
-Status as of **2026-12-23 23:30 KST** · Live app: https://roastpanel.amplify.app · Repo: https://github.com/Jigumiyena/roastpanel (public, MIT)
+Status as of **2026-12-23 23:24 KST** · Live app: https://roastpanel.amplify.app · Repo: https://github.com/Jigumiyena/roastpanel (public, MIT)
 
 Rule text below is quoted from the competition's Builder Center page and the Terms and Conditions
 ("Amplify your Ideas Competition — Terms and Conditions", Last Updated December 9, 2026), checked
