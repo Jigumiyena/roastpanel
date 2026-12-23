@@ -17,6 +17,11 @@ actual words, scores the copy, and returns **three-beat feedback** on every poin
 Amazon Bedrock (Nova Micro) layer and AWS Amplify Gen 3 deployment are the next milestone and
 are **not** wired into this version yet — see [Roadmap](#status--roadmap).
 
+**Submission docs (AWS Amplify Your Ideas Competition):**
+- [Agent Toolkit proof](docs/agent-toolkit-proof.md) — live URL https://roastpanel.amplify.app (Amplify Gen 3 Basic, deployment `af4h0j6389`), installed `aws-amplify` skill (v3) evidence, Bedrock quota status
+- [Submission checklist](docs/submission-checklist.md) — every official requirement with current status and evidence
+- [Demo video script (2:40, EN)](docs/demo-script-under-3min.md) — timed narration under the 3-minute limit
+
 ---
 
 ## Why it exists
