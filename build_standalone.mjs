@@ -1,4 +1,4 @@
-/* RoastPanel v0.2 — build_standalone.mjs
+/* RoastPanel v0.3 — build_standalone.mjs
  * Inlines styles.css + copy.js + personas.js + engine.js + app.js into one HTML file
  * so it can be opened by double-click (file://) with zero server.
  *   node build_standalone.mjs

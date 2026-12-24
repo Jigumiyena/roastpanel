@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
   function round(n) { return Math.round(n); }
@@ -787,6 +787,12 @@
       return copy.fillTemplate(tpl, ctx);
     }
 
+    /* v0.3 — sound-off check (quietCheck) + hard gates (hardGates[]).
+     * Both are deterministic and engine-owned: scores and verdicts never come
+     * from a template, only the wording of the 3-beat does. */
+    const quietCheck = buildQuietCheck(m, dims, { lang: lang, spice: spice, spKey: spKey, beep: beep, regional: regional, fin: fin });
+    const hardGates = buildHardGates(m, truths, fixes, personaReviews, lang);
+
     return {
       version: VERSION,
       lang: lang,
@@ -832,7 +838,9 @@
       truths: truths,
       topTruths: truths,
       fixes: fixes,
-      personas: personaReviews
+      personas: personaReviews,
+      quietCheck: quietCheck,
+      hardGates: hardGates
     };
   }
 
@@ -1115,12 +1123,311 @@
     };
   }
 
+  /* ------------------------------------------------------------------ *
+   * v0.3 — quietCheck (무음 시사: sound-off read) & hardGates[]
+   *
+   * quietCheck: "소리를 끄고 봐도 읽히는가?" — three deterministic checks:
+   *   message : is the core message concrete enough to survive without sound?
+   *   hook    : does the first line work as an on-screen hook?
+   *   cta     : is one visible next step near the end?
+   * Each check returns PASS / WARN / FAIL + 3-beat (roast -> evidence.quote ->
+   * suggestion + beforeAfter); quote and beforeAfter.before are literal
+   * substrings of the input. Tone follows spice + regional voice + BEEP.
+   *
+   * hardGates[]: 5 must-pass badges from the production playbook
+   *   rights · facts · disclosure · hype · constructive (fix-first)
+   * status 'pass' | 'hold' (hold = fix before you publish).
+   * ------------------------------------------------------------------ */
+  const QUIET_PASS_AT = 70;
+  const QUIET_WARN_AT = 45;
+
+  function quietVerdictFor(score) {
+    if (score >= QUIET_PASS_AT) return 'pass';
+    if (score >= QUIET_WARN_AT) return 'warn';
+    return 'fail';
+  }
+
+  const QUIET_CTA_RES = LEX.cta.concat([
+    /\b(follow (?:us|me)|like and follow|follow for more|subscribe|save this|share this|book now|reserve now|dm (?:us|me)|comment below|try it free|turn on notifications)\b/gi,
+    /(팔로우|구독|좋아요|저장해|공유해|디엠|댓글|예약\s?하기|링크\s?(?:눌러|클릭)|알림\s?설정|무료\s?체험\s?시작)/g
+  ]);
+  const QUIET_GENERIC_OPENER_RE = /^\s*(?:we are|we['’]re|introducing|in today['’]s|our |meet |say hello|welcome to|저희는|우리는|안녕하세요|오늘날|급변하는|소개합니다|만나보세요|소개드립니다)/i;
+  const QUIET_GENERIC_OPENER_KO_RE = /(소개합니다|엽니다|오픈합니다|출시합니다|런칭합니다|시작합니다|급변하는|4차\s?산업)/;
+  const QUIET_HOOK_VERB_RE = /(turns?|takes?|cuts?|saves?|makes?|gives?|helps?|in under|without|instead|exact|route|how to)/i;
+  const QUIET_HOOK_VERB_KO_RE = /(만에|대신|없이|정리해|줄여|바꿔|해결|코스|그대로|방법)/;
+
+  /* Media / rights cues (hard gate: rights) */
+  const MEDIA_CUES = [
+    /\b(?:photos?|images?|footage|clips?|bgm|background music|soundtrack|music|stock (?:footage|photos?|video|music)|thumbnails?|screenshots?|videos?)\b/gi,
+    /(?:사진|이미지|영상|클립|배경음악|음원|음악|BGM|썸네일|스톡|스크린샷)/gi
+  ];
+  const CREDIT_CUES = [
+    /\b(?:credit|credits|photo(?:graph)? by|video by|footage by|music by|source\s*:|sources\s*:|courtesy of|licensed|license|under cc|cc[- ]by|public domain|creative commons|©|\(c\)|original footage|own footage|shot by|filmed by|recorded by)\b/i,
+    /(?:출처|저작권|라이선스|크레디트|제공\s?[:：]|직접\s?촬영|직접\s?제작|자체\s?제작|자체\s?촬영|무료\s?사용|CC\s?BY|ⓒ|©)/i
+  ];
+  /* AI-made content cues (hard gate: disclosure) — narrower than LEX.ai so a
+   * product that merely says "AI-powered" is not treated as AI-made media. */
+  const AI_CONTENT_CUES = [
+    /\b(?:ai[- ]generated|ai[- ]voice(?:over)?s?|ai[- ]visuals?|ai[- ]scripts?|ai[- ]avatars?|ai[- ]narrat\w*|voice ?clon\w*|made with ai|generated (?:with|by) ai|synthetic voice)\b/i,
+    /(?:ai\s?생성|ai\s?제작|ai\s?음성|ai\s?영상|ai\s?보이스|ai\s?대본|ai\s?아바타|음성\s?복제)/i
+  ];
+
+  function quietMessageScore(m, dims) {
+    const L = m.matched;
+    let score = 44 + Math.round(dims.clarity * 0.25);
+    if (m.numbers >= 1) score += 10;
+    if (m.has.audience) score += 10;
+    if (m.has.contrast) score += 8;
+    if (m.has.price) score += 6;
+    score -= Math.min(24, Math.max(0, L.vague.length - 1) * 6);
+    score -= Math.min(18, L.buzz.length * 3);
+    score -= Math.min(12, Math.max(0, L.jargon.length - 1) * 4);
+    if (m.words < m.shortLimit) score -= 10;
+    return clamp(round(score), 0, 100);
+  }
+
+  function quietHookScore(m) {
+    const fs = m.firstSentence || '';
+    const fsWords = fs.trim().split(/\s+/).filter(Boolean).length;
+    let score = 46;
+    const nums = (fs.match(/\d[\d,.]*/g) || []).length;
+    if (nums >= 1) score += 14;
+    if (nums >= 2) score += 4;
+    if (/[?？]/.test(fs)) score += 8;
+    if (QUIET_HOOK_VERB_RE.test(fs) || QUIET_HOOK_VERB_KO_RE.test(fs)) score += 8;
+    if (fsWords <= 16) score += 8; else if (fsWords > 20) score -= 14;
+    if (QUIET_GENERIC_OPENER_RE.test(fs) || QUIET_GENERIC_OPENER_KO_RE.test(fs)) score -= 20;
+    const caps = (fs.match(/\b[A-Z]{3,}\b/g) || []).filter(function (w) { return ['AND', 'THE', 'FOR', 'YOU', 'NOT', 'BUT'].indexOf(w) < 0; }).length;
+    if (caps >= 2) score -= 10;
+    if ((fs.match(/\p{Extended_Pictographic}/gu) || []).length >= 2) score -= 8;
+    if ((fs.match(/[!！]/g) || []).length >= 2) score -= 8;
+    if (matchList(fs, LEX.hype).length) score -= 10;
+    const fsBuzz = matchList(fs, LEX.buzz).length;
+    if (fsBuzz >= 2) score -= 10; else if (fsBuzz === 1) score -= 6;
+    if (/(?:^|[\s—–-])[A-Z][a-z]{2,}/.test(fs.replace(/^\s*\S+/, ''))) score += 6;
+    return clamp(round(score), 0, 100);
+  }
+
+  function quietCtaScore(cta) {
+    if (!cta || !cta.tokens || !cta.tokens.length) return 22;
+    let score = 62;
+    if (cta.firstPos >= 0.6) score += 20;
+    else if (cta.firstPos >= 0.35) score += 8;
+    else score -= 10;
+    if (cta.clusters >= 3) score -= 16;
+    return clamp(round(score), 0, 100);
+  }
+
+  function collectQuietCta(text) {
+    const tokens = uniq(matchList(text, QUIET_CTA_RES));
+    const lower = text.toLowerCase();
+    const positions = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const p = lower.indexOf(String(tokens[i]).toLowerCase());
+      if (p >= 0) positions.push(p);
+    }
+    positions.sort(function (a, b) { return a - b; });
+    let clusters = 0;
+    let last = -999;
+    for (let i = 0; i < positions.length; i++) {
+      if (positions[i] - last > 16) clusters++;
+      last = positions[i];
+    }
+    const firstPos = positions.length ? positions[0] / Math.max(1, text.length) : -1;
+    return { tokens: tokens, clusters: clusters, firstPos: firstPos };
+  }
+
+  function quietQuoteFor(key, m, cta) {
+    const text = m.text;
+    const spans = spansFor(m);
+    if (key === 'hook') return clipSpan(text, spans[0].start, spans[0].end, 160);
+    if (key === 'cta') {
+      if (cta.tokens.length) {
+        const q = quoteForToken(text, spans, cta.tokens[0], 180);
+        if (q) return q;
+      }
+      const last = spans[spans.length - 1];
+      return clipSpan(text, last.start, last.end, 160);
+    }
+    /* message: the sentence carrying the most vague/buzz tokens, else the longest */
+    const badTokens = m.matched.vague.concat(m.matched.buzz);
+    let bestIdx = 0;
+    let bestCount = 0;
+    for (let i = 0; i < spans.length; i++) {
+      const t = spans[i].text.toLowerCase();
+      let c = 0;
+      for (let j = 0; j < badTokens.length; j++) {
+        if (t.indexOf(String(badTokens[j]).toLowerCase()) >= 0) c++;
+      }
+      if (c > bestCount) { bestCount = c; bestIdx = i; }
+    }
+    let idx = bestIdx;
+    if (bestCount === 0) {
+      idx = 0;
+      for (let i = 1; i < spans.length; i++) if (spans[i].text.length > spans[idx].text.length) idx = i;
+    }
+    return clipSpan(text, spans[idx].start, spans[idx].end, 160);
+  }
+
+  function quietPolishAfter(quote, m, fallback) {
+    const spans = spansFor(m);
+    for (let i = 0; i < spans.length; i++) {
+      if (spans[i].text === quote && spans[i + 1]) {
+        const cur = spans[i].text.replace(/[.!?。！？]+$/, '').trim();
+        const next = spans[i + 1].text;
+        const low = next ? next.charAt(0).toLowerCase() + next.slice(1) : next;
+        const merged = cur + ' — ' + low;
+        if (merged !== quote && merged.length <= 240) return merged;
+      }
+    }
+    return fallback;
+  }
+
+  function buildQuietCheck(m, dims, ctx) {
+    const copy = global.RoastCopy;
+    const Q = copy.quiet;
+    const lang = ctx.lang;
+    const spKey = ctx.spKey;
+    const regional = ctx.regional;
+    const fin = ctx.fin;
+
+    const cta = collectQuietCta(m.text);
+    const scores = {
+      message: quietMessageScore(m, dims),
+      hook: quietHookScore(m),
+      cta: quietCtaScore(cta)
+    };
+
+    const checks = ['message', 'hook', 'cta'].map(function (key) {
+      const L = Q[key][lang];
+      const score = scores[key];
+      const verdict = quietVerdictFor(score);
+      const quote = quietQuoteFor(key, m, cta);
+      let roast;
+      let suggestion;
+      let after;
+      if (verdict === 'pass') {
+        roast = fin(L.line.pass);
+        suggestion = L.passSuggestion;
+        after = quietPolishAfter(quote, m, L.after);
+        if (!after || after === quote) after = L.after;
+      } else {
+        const tpl = regional && L.regional && L.regional[spKey] ? L.regional[spKey] : L.roast[spKey];
+        roast = fin(tpl);
+        suggestion = L.suggestion;
+        after = L.after;
+        if (after === quote) after = L.after + ' ';
+      }
+
+      let found = [];
+      let missing = [];
+      if (key === 'message') {
+        found = uniq(m.matched.vague.concat(m.matched.buzz)).slice(0, 5);
+        if (!m.has.audience) missing.push('audience');
+        if (!m.has.price) missing.push('price');
+      } else if (key === 'cta') {
+        found = cta.tokens.slice(0, 4);
+        if (!cta.tokens.length) missing.push('cta');
+      }
+
+      return {
+        key: key,
+        verdict: verdict,
+        score: score,
+        title: L.title,
+        detail: L.detail[verdict],
+        roast: roast,
+        evidence: { found: found, missing: missing, quote: quote },
+        suggestion: suggestion,
+        beforeAfter: { before: quote, after: after }
+      };
+    });
+
+    let passed = 0;
+    let anyFail = false;
+    checks.forEach(function (c) {
+      if (c.verdict === 'pass') passed++;
+      if (c.verdict === 'fail') anyFail = true;
+    });
+    const verdict = anyFail ? 'fail' : (passed === checks.length ? 'pass' : 'warn');
+    return {
+      verdict: verdict,
+      score: round((scores.message + scores.hook + scores.cta) / 3),
+      passed: passed,
+      total: checks.length,
+      checks: checks
+    };
+  }
+
+  const HARD_GATE_ORDER = ['rights', 'facts', 'disclosure', 'hype', 'constructive'];
+
+  function buildHardGates(m, truths, fixes, personas, lang) {
+    const copy = global.RoastCopy;
+    const G = copy.hardGates;
+    const L = m.matched;
+    const spans = spansFor(m);
+    const gates = {};
+
+    function addGate(key, hold, foundTokens, quoteToken, count) {
+      const block = G[key][lang];
+      const qt = quoteToken ? quoteForToken(m.text, spans, quoteToken, 160) : '';
+      gates[key] = {
+        key: key,
+        status: hold ? 'hold' : 'pass',
+        label: block.label,
+        detail: hold ? block.fail : block.pass,
+        fix: hold ? block.fix : '',
+        evidence: { found: (foundTokens || []).slice(0, 5), quote: qt },
+        count: count || ''
+      };
+    }
+
+    /* 1. rights — media mentioned without a source / credit / license line */
+    const media = uniq(matchList(m.text, MEDIA_CUES));
+    const credits = matchList(m.text, CREDIT_CUES);
+    addGate('rights', media.length > 0 && credits.length === 0, media, media[0]);
+
+    /* 2. facts — at least one verifiable figure (proof token or 2+ numbers) */
+    const proofTokens = uniq(L.proof.concat(m.numbersList));
+    addGate('facts', !(m.has.proof || m.numbers >= 2), proofTokens, proofTokens[0]);
+
+    /* 3. disclosure — promo without ad disclosure, or AI-made without AI note */
+    const promo = uniq(matchList(m.text, PROMO_SIGNALS));
+    const adOk = hasAnyPattern(m.text, AD_DISCLOSURE);
+    const aiCues = matchList(m.text, AI_CONTENT_CUES);
+    const aiOk = hasAnyPattern(m.text, AI_DISCLOSURE);
+    const adHold = promo.length > 0 && !adOk;
+    const aiHold = aiCues.length > 0 && !aiOk;
+    const discTokens = uniq(promo.concat(aiCues));
+    addGate('disclosure', adHold || aiHold, discTokens, discTokens[0]);
+
+    /* 4. hype — guaranteed-result language or 2+ buzz/hype words */
+    const hypeTokens = uniq(L.risky.concat(L.buzz).concat(L.hype));
+    addGate('hype', L.risky.length > 0 || (L.buzz.length + L.hype.length) >= 2, hypeTokens, hypeTokens[0]);
+
+    /* 5. constructive — every roast item keeps its evidence + fix (3-beat) */
+    let total = 0;
+    let withFix = 0;
+    function auditItem(roast, quote, suggestion, ba) {
+      total++;
+      const okItem = !!(roast && quote && suggestion && ba && ba.before && ba.after);
+      if (okItem) withFix++;
+    }
+    (truths || []).forEach(function (t) { auditItem(t.roast, t.evidence && t.evidence.quote, t.suggestion, t.beforeAfter); });
+    (fixes || []).forEach(function (f) { auditItem(f.roast, f.evidence && f.evidence.quote, f.suggestion, f.beforeAfter); });
+    (personas || []).forEach(function (p) { auditItem(p.roast, p.evidenceQuote, p.suggestion, p.beforeAfter); });
+    addGate('constructive', total === 0 || withFix !== total, [], '', withFix + '/' + total);
+
+    return HARD_GATE_ORDER.map(function (k) { return gates[k]; });
+  }
+
   global.RoastEngine = {
     VERSION: VERSION,
     runRoastAnalysis: runRoastAnalysis,
     runFinePrintCheck: runFinePrintCheck,
     PRESETS: PRESETS,
     FINE_PRESETS: FINE_PRESETS,
+    HARD_GATE_ORDER: HARD_GATE_ORDER,
     /* exposed for tests / tuning */
     _internal: {
       analyzeText: analyzeText,
@@ -1128,7 +1435,11 @@
       computeOverall: computeOverall,
       detectIssues: detectIssues,
       computeFunnel: computeFunnel,
-      verdictFor: verdictFor
+      verdictFor: verdictFor,
+      quietMessageScore: quietMessageScore,
+      quietHookScore: quietHookScore,
+      collectQuietCta: collectQuietCta,
+      quietCtaScore: quietCtaScore
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

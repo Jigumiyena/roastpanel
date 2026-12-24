@@ -13,9 +13,10 @@ actual words, scores the copy, and returns **three-beat feedback** on every poin
 > deterministic simulation computed in your browser from the text you paste. It is not real
 > human feedback, not real analytics, and **FinePrint Check is not legal advice**.
 
-**Status: v0.2 — local prototype.** Runs 100% in the browser with zero network calls. The
-Amazon Bedrock (Nova Micro) layer and AWS Amplify Gen 3 deployment are the next milestone and
-are **not** wired into this version yet — see [Roadmap](#status--roadmap).
+**Status: v0.3 — local prototype.** Runs 100% in the browser with zero network calls. v0.3 adds a
+**sound-off check** (`quietCheck`) and **hard gates** (`hardGates[]`) on top of the v0.2 panel.
+The Amazon Bedrock (Nova Micro) layer is prepared on a separate `preview` branch and is **not**
+wired into this `main` build yet — see [Roadmap](#status--roadmap).
 
 **Submission docs (AWS Amplify Your Ideas Competition):**
 - [Agent Toolkit proof](docs/agent-toolkit-proof.md) — live URL https://roastpanel.amplify.app (Amplify Gen 3 Basic, deployment `af4h0j6389`), installed `aws-amplify` skill (v3) evidence, Bedrock quota status
@@ -35,6 +36,46 @@ that caused the problem plus a rewritten version you can paste today.
 The target user is the pre-launch solo founder, indie hacker, creator, or small agency that
 needs a second pair of eyes **right now** — not a vanity score, and not a roast that stops at
 insults.
+
+---
+
+## What's new in v0.3 — sound-off check & hard gates
+
+Two additions borrowed from a professional solo-production playbook (silent screening + the
+must-pass pre-publish checklist). Both are deterministic and engine-owned: the template engine
+only supplies the wording, never the verdict.
+
+### 1. Sound-off check — `quietCheck` (무음 시사 체크)
+
+Read the pitch or script **muted**: do the core message, the opening hook and the CTA still land?
+Three checks, each **PASS / WARN / FAIL** with a 0–100 score, and each one still carries the
+full three-beat (🔥 roast → 🎯 evidence quote → 🛠️ suggestion + Before → After):
+
+| Check | Question | Deterministic signals |
+| --- | --- | --- |
+| `message` | Does one concrete message survive without sound? | clarity score, numbers, price, audience, differentiator minus vague/buzz/jargon density |
+| `hook` | Does the first line work as an on-screen hook? | length of line one, digits, question mark, hook verbs, generic opener (“Introducing…”, “급변하는…”), ALL-CAPS, emoji, exclamation, hype words |
+| `cta` | Is one visible next step near the end? | CTA lexicon position (last 40 % of the text), number of competing CTA clusters, missing CTA |
+
+Overall `quietCheck.verdict` = `fail` if any check fails, `pass` if all three pass, else `warn`.
+The roast line follows the 4 spice levels, both regional voices (Midwestern / 충청도) and the
+BEEP masker, exactly like the rest of the panel.
+
+### 2. Hard gates — `hardGates[]` (하드 게이트 배지)
+
+Five must-pass badges shown on every result. `PASS` or `HOLD` — a HOLD means fix it before you
+publish. Localized EN / KO, neutral tone (zero profanity by design).
+
+| Gate | HOLD when |
+| --- | --- |
+| `rights` (Rights · 권리) | photos / video / music are mentioned but no source, credit or license line is present |
+| `facts` (Fact base · 사실 근거) | no proof token and fewer than two numbers in the text |
+| `disclosure` (Disclosure · 고지) | a promo code / “link in bio” appears without an ad·affiliate note, or AI-made content is mentioned without an AI disclosure |
+| `hype` (Hype · 과장) | guaranteed-result language (`100%`, `guarantee`, `무조건`…) or 2+ buzz/hype words |
+| `constructive` (Fix-first · 대안 우선) | an output roast is missing its evidence quote or its fix — checked across all 106 roast items (3 truths + 3 fixes + 100 personas, shown as `106/106`) |
+
+Everything from v0.2 — 4 spice levels, Midwestern / 충청도 voices, BEEP, three-beat cards,
+RESPECT reversal, Compare v1 → v2, FinePrint Check — is unchanged.
 
 ---
 
@@ -87,9 +128,11 @@ profanity; Lv.3–4 stay generic and about the work.
 ## Features
 
 * **Main tab — 100-Person Roast Panel:** overall score + verdict (`SHIP IT` / `REWORK` / `SCRAP`),
-  simulated funnel (`Stop → Finish → Save → Click`), six-dimension breakdown, **Top 3 — Roast,
-  Evidence, Fix** three-beat cards, 3 Fix Actions (Before → After), 100 searchable/filterable
-  persona cards (each three-beat), and a Shareable Roast Card `<dialog>`.
+  simulated funnel (`Stop → Finish → Save → Click`), six-dimension breakdown, **Sound-off check
+  (`quietCheck`)** cards (PASS / WARN / FAIL, three-beat), **Hard gates** badges (PASS / HOLD),
+  **Top 3 — Roast, Evidence, Fix** three-beat cards, 3 Fix Actions (Before → After), 100
+  searchable/filterable persona cards (each three-beat), and a Shareable Roast Card `<dialog>`
+  (which now also carries the sound-off verdict and the gate summary).
 * **Compare v1 vs v2:** overall score, verdict, funnel, and six dimensions with exact deltas.
 * **FinePrint Check tab:** paste terms of service or a creator caption and it flags common
   patterns (auto-renewal trap, cancellation obstacle, forced arbitration, data resale, hidden
@@ -145,11 +188,11 @@ const fp = RoastEngine.runFinePrintCheck(text, {
 });
 ```
 
-`runRoastAnalysis` returns (v0.2 additions marked **+**):
+`runRoastAnalysis` returns (v0.2 additions marked **+**, v0.3 additions marked **++**):
 
 ```text
 {
-  version: '0.2.0', lang, spice(1..4), beep, regional, input, inputHash, detectedLang,
+  version: '0.3.0', lang, spice(1..4), beep, regional, input, inputHash, detectedLang,
   metrics { … }, dims { clarity, hook, value, trust, craft, originality }, overall, verdict,
   verdictLine, funnel { stop, finish, save, click },
   issues  [15 × { key, dim, severity, sevLabel, title, evidence { found[], missing[], + quote } }],
@@ -163,7 +206,16 @@ const fp = RoastEngine.runFinePrintCheck(text, {
   + topTruths  // alias === truths
   fixes   [3 × { key, rank, title, text, + roast, + evidence, + suggestion, + beforeAfter }],
   personas[100 × { id, index, group, groupLabel, emoji, name, role, score, tier, review,
-                   + roast, + evidenceQuote, + suggestion, + beforeAfter }]
+                   + roast, + evidenceQuote, + suggestion, + beforeAfter }],
+  ++ quietCheck {
+     verdict: 'pass'|'warn'|'fail', score(0..100), passed(0..3), total: 3,
+     checks: [3 × { key: 'message'|'hook'|'cta', verdict, score, title, detail,
+                    roast, evidence { found[], missing[], quote }, suggestion,
+                    beforeAfter { before, after } }]   // quote/before ⊂ input
+  },
+  ++ hardGates [5 × { key: 'rights'|'facts'|'disclosure'|'hype'|'constructive',
+                      status: 'pass'|'hold', label, detail, fix(hold only),
+                      evidence { found[], quote }, count('106/106' on constructive) }]
 }
 ```
 
@@ -197,7 +249,7 @@ node smoke.mjs
 #   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs AXE_PATH=/path/to/axe.min.js node smoke.mjs
 ```
 
-**Latest recorded run** (`smoke_report.json`, 2026-12-23): **1,711 PASS / 0 FAIL**,
+**Latest recorded run** (`smoke_report.json`, 2026-12-24): **1,963 PASS / 0 FAIL**,
 **axe-core 0 violations** across 8 runs (desktop light initial · KO 충청도 Lv.4 results ·
 desktop dark Lv.4 · FinePrint caption Lv.4 · FinePrint KO 충청도 Lv.4 · mobile light Lv.4 ·
 mobile FinePrint Lv.4 · standalone file:// FinePrint Lv.4).
@@ -220,19 +272,34 @@ What it verifies:
    three-beat, personas still three-beat.
 7. **FinePrint matrix (128 combos):** 3-beat missing = 0, quotes are substrings, roast follows
    Lv.1–4 (4 distinct roasts per language).
-8. **Browser flow (1280):** defaults, 4 spice buttons, per-level BEEP ON/OFF, Midwestern ON/OFF,
-   KO + 4 levels + 충청도 ON/OFF, theme toggle, Compare v1→v2 (+58 pts, 12 rows) with RESPECT at
-   Lv.4, persona search/filter/pagination, share card, FinePrint (ToS 8 flags / risk 99, caption
-   2 flags, KO + 충청도 translation), DOM 3-beat audit (`data-beat-missing = 0`).
-9. **Mobile 390:** no horizontal overflow, three-beat cards complete, zero console/page errors.
-10. **Standalone preview over `file://`:** Lv.4 run, 3-beat audit, RESPECT v2, FinePrint, zero
-    console errors, zero external requests, axe 0.
+8. **v0.3 quietCheck matrix (192 combos):** 3 checks × 3-beat missing = 0; quotes and
+   `beforeAfter.before` are literal substrings; `after ≠ before`; verdict/score/`passed`
+   consistent; PASS, WARN and FAIL all occur across presets; Lv.1–4 give 4 distinct quiet
+   roasts in every voice; regional voice differs at Lv.4; BEEP contract holds (Lv.1–2 identical
+   ON/OFF, Lv.4 masked with `***` / `XX`, zero raw profanity); preset verdicts pinned
+   (bloated v1 FAIL 1/3 → v2 PASS 3/3; café v1 FAIL → v2 PASS; noisy travel v1 WARN/FAIL →
+   v2 PASS).
+9. **v0.3 hardGates matrix (192 combos):** 5 gates in fixed order, status `pass`/`hold`, `fix`
+   only on hold, evidence quote ⊂ input, constructive gate always `pass` with `n/n` count;
+   preset expectations pinned (bloated v1 → hype + facts HOLD, bloated v2 → 5/5, travel v2 →
+   disclosure HOLD, promo caption → disclosure HOLD, media without credit → rights HOLD,
+   credited media → rights PASS, AI-made without disclosure → HOLD).
+10. **Browser flow (1280):** defaults, 4 spice buttons, per-level BEEP ON/OFF, Midwestern ON/OFF,
+    KO + 4 levels + 충청도 ON/OFF, theme toggle, **sound-off check cards (3) + hard gates (5)**
+    rendered, audited and localized, Compare v1→v2 (+58 pts, 12 rows) with RESPECT at Lv.4
+    (v2 → quiet PASS 3/3, gates 5/5), persona search/filter/pagination, share card (carries the
+    sound-off verdict and gates), FinePrint (ToS 8 flags / risk 99, caption 2 flags, KO +
+    충청도 translation), DOM 3-beat audit (`data-beat-missing = 0`).
+11. **Mobile 390:** no horizontal overflow, three-beat cards and quiet/gate cards complete,
+    zero console/page errors.
+12. **Standalone preview over `file://`:** Lv.4 run, 3-beat audit + quiet cards + gates,
+    RESPECT v2, FinePrint, zero console errors, zero external requests, axe 0.
 
 ---
 
 ## Privacy & safety
 
-* **Local only in v0.2:** zero network calls at runtime (smoke asserts zero external requests
+* **Local only in v0.3:** zero network calls at runtime (smoke asserts zero external requests
   and zero requests in the standalone `file://` preview), no analytics, no CDN fonts.
 * **XSS-safe:** static smoke asserts `.innerHTML`, `insertAdjacentHTML`, `document.write`,
   `eval` = 0.
@@ -245,20 +312,22 @@ What it verifies:
 
 ## Status & roadmap
 
-**v0.2 (this repository) is the local prototype.** Its “panel” is a deterministic template
+**v0.3 (this repository) is the local prototype.** Its “panel” is a deterministic template
 engine: the copy bank is fixed, and `beforeAfter.after` examples use bracketed fill-ins
 (`[Product]`).
 
 Next milestones (see the project plan):
 
-* **AWS Amplify Gen 3** hosting in Tokyo (`ap-northeast-1`), static v0.2 first, then an Astro
-  SSR `/api/roast` route.
-* **Amazon Bedrock — Amazon Nova Micro** (`apac.amazon.nova-micro-v1:0`) behind the same
-  `runRoastAnalysis()` contract, with server-side validation that rejects any output missing a
-  three-beat, an evidence substring, or the spice-level profanity policy (Lv.4 without a fix =
-  INVALID → retry once → deterministic template fallback).
-* Browser rule-engine fallback keeps the live URL up if Bedrock is throttled, timed out, or
-  over the daily cap.
+* **Amazon Bedrock — Amazon Nova Micro** (`apac.amazon.nova-micro-v1:0`, APAC cross-region
+  profile, `ap-southeast-2`) behind the same `runRoastAnalysis()` contract: engine pre-pass owns
+  the scores, verdicts, `quietCheck` and `hardGates[]`; Bedrock only writes the wording, and
+  server-side validation rejects any output missing a three-beat, an evidence substring, or the
+  spice-level profanity policy → deterministic template fallback.
+* **Astro 5 SSR preview** (`/api/roast`, `/api/fineprint`, `/api/health`) on a separate `preview`
+  branch — 12 requests / 10 min per IP hash, 30 req/min global, `DAILY_BEDROCK_CAP=400`; the
+  browser rule engine stays as the fallback so the page still works when Bedrock is throttled,
+  timed out, or over the daily cap. `main` stays a static site.
+* Production redeploy of the live URL is a separate, explicitly approved step.
 
 Known limits: FinePrint Check is pattern-based (regex heuristics) and is not legal advice; no
 accounts, persistence, or image-card export yet.
@@ -275,7 +344,7 @@ accounts, persistence, or image-card export yet.
 | `personas.js` | The 100 original simulated personas (10 archetype groups × 10) + three-beat review composer |
 | `engine.js` | **`runRoastAnalysis(input, options)`**, **`runFinePrintCheck(text, options)`**, presets, scoring, detectors, evidence-quote picker |
 | `app.js` | State, DOM rendering (textContent only), three-beat cards, compare, share |
-| `smoke.mjs` | Headless Playwright + axe-core verification (1,711 checks) and screenshot capture |
+| `smoke.mjs` | Headless Playwright + axe-core verification (1,963 checks) and screenshot capture |
 | `smoke_report.json` | Machine-readable result of the last smoke run |
 | `build_standalone.mjs` | Inlines CSS + JS into `dist/roastpanel-standalone.html` |
 

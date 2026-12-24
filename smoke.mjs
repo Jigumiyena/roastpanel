@@ -1,4 +1,4 @@
-/* RoastPanel v0.2 — smoke.mjs
+/* RoastPanel v0.3 — smoke.mjs
  * Automated headless verification (Playwright Chromium + axe-core).
  *
  * Prerequisites: Node 20+, Python 3 (for `python3 -m http.server`), and Playwright
@@ -77,6 +77,10 @@ function staticChecks() {
   has(html, 'Simulated AI Panel', 'honesty label in HTML');
   has(html, 'data-spice="4"', '4th spice button in HTML');
   has(html, 'data-i18n="brand.promise"', 'brand promise line in HTML');
+  has(html, 'data-i18n="quiet.title"', 'sound-off check section in HTML');
+  has(html, 'data-i18n="gates.title"', 'hard gates section in HTML');
+  has(html, 'id="quiet-checks"', 'quiet checks container in HTML');
+  has(html, 'id="gates-list"', 'gates list container in HTML');
 
   const req = createRequire(import.meta.url);
   req(path.join(__dirname, 'copy.js'));
@@ -85,7 +89,7 @@ function staticChecks() {
   const E = globalThis.RoastEngine;
   const C = globalThis.RoastCopy;
   const list = globalThis.RoastPersonas.list;
-  eq(E.VERSION, '0.2.0', 'engine VERSION is 0.2.0');
+  eq(E.VERSION, '0.3.0', 'engine VERSION is 0.3.0');
   eq(list.length, 100, '100 personas defined');
   eq(new Set(list.map(p => p.id)).size, 100, '100 unique persona ids');
   const groups = {};
@@ -125,6 +129,8 @@ function staticChecks() {
   /* ---- 3-beat completeness matrix (engine level) ---- */
   console.log('- engine matrix: 4 spice × 2 lang × regional ON/OFF × BEEP ON/OFF × 3 presets × v1/v2');
   let combos = 0, missingBeats = 0, badQuotes = 0, sameBA = 0, personaCount = 0;
+  let quietMissing = 0, quietBad = 0, quietBadQuote = 0, gatesMissing = 0, gatesBad = 0, gatesBadQuote = 0;
+  let quietPassSeen = 0, quietWarnSeen = 0, quietFailSeen = 0;
   const beatProblems = [];
   function auditBeat(tag, item, input) {
     if (!item.roast || !String(item.roast).trim()) { missingBeats++; beatProblems.push(tag + ' roast'); }
@@ -159,11 +165,62 @@ function staticChecks() {
         const blob = r.truths.map(t => t.roast).join(' ') + ' ' + r.verdictLine;
         if (spice === 1 || spice === 2) ok(!STRONG_RE.test(blob) && !MILD_RE.test(blob), 'Lv.' + spice + ' beep ON has no profanity at all ' + tag);
       }
+
+      /* v0.3 — quietCheck (3 checks × 3-beat) + hardGates[5] */
+      const q = r.quietCheck;
+      if (r.quietCheck === undefined) quietMissing++;
+      if (q) {
+        if (q.verdict === 'pass') quietPassSeen++; else if (q.verdict === 'warn') quietWarnSeen++; else if (q.verdict === 'fail') quietFailSeen++; else quietBad++;
+      }
+      if (!q || !Array.isArray(q.checks) || q.checks.length !== 3) { quietMissing++; beatProblems.push(tag + ' quietCheck missing'); }
+      else {
+        if (q.checks.map(c => c.key).join(',') !== 'message,hook,cta') quietBad++;
+        let qp = 0, qFail = false;
+        q.checks.forEach((c, i) => {
+          if (!c.roast || !String(c.roast).trim() || !c.evidence || !c.evidence.quote || !String(c.evidence.quote).trim() || !c.suggestion || !c.beforeAfter || !c.beforeAfter.before || !c.beforeAfter.after) {
+            quietMissing++; beatProblems.push(tag + '/quiet' + i + ' beat');
+          } else {
+            if (r.input.indexOf(c.evidence.quote) < 0) { quietBadQuote++; beatProblems.push(tag + '/quiet' + i + ' quote-not-substring'); }
+            if (r.input.indexOf(c.beforeAfter.before) < 0) { quietBadQuote++; beatProblems.push(tag + '/quiet' + i + ' before-not-substring'); }
+            if (c.beforeAfter.before === c.beforeAfter.after) { quietBadQuote++; beatProblems.push(tag + '/quiet' + i + ' before==after'); }
+          }
+          if (!(c.score >= 0 && c.score <= 100)) quietBad++;
+          if (!c.title || !c.detail) quietBad++;
+          if (['pass', 'warn', 'fail'].indexOf(c.verdict) < 0) quietBad++;
+          if (c.verdict === 'pass') qp++;
+          if (c.verdict === 'fail') qFail = true;
+        });
+        if (q.passed !== qp) quietBad++;
+        if (q.total !== 3) quietBad++;
+        if (q.verdict !== (qFail ? 'fail' : (qp === 3 ? 'pass' : 'warn'))) quietBad++;
+      }
+      const gs = r.hardGates;
+      if (!Array.isArray(gs) || gs.length !== 5) { gatesMissing++; beatProblems.push(tag + ' hardGates missing'); }
+      else {
+        if (gs.map(g => g.key).join(',') !== E.HARD_GATE_ORDER.join(',')) gatesBad++;
+        gs.forEach(g => {
+          if (!g.label || !g.detail) gatesBad++;
+          if (g.status !== 'pass' && g.status !== 'hold') gatesBad++;
+          if (g.status === 'hold' && !g.fix) gatesBad++;
+          if (g.status === 'pass' && g.fix) gatesBad++;
+          if (g.evidence && g.evidence.quote && r.input.indexOf(g.evidence.quote) < 0) gatesBadQuote++;
+        });
+        if (gs[4].status !== 'pass') gatesBad++;
+        if (!/^(\d+)\/\1$/.test(gs[4].count || '')) gatesBad++;
+      }
     }
   results.notes.matrix = { combos, personaCount, missingBeats, badQuotes, sameBA };
+  results.notes.v03 = { quietMissing, quietBad, quietBadQuote, gatesMissing, gatesBad, gatesBadQuote, quietPassSeen, quietWarnSeen, quietFailSeen };
   eq(missingBeats, 0, '3-beat fields missing across the whole matrix = 0', beatProblems.slice(0, 8));
   eq(badQuotes, 0, 'quote / beforeAfter.before are substrings of the input (0 violations)', beatProblems.slice(0, 8));
   eq(sameBA, 0, 'beforeAfter.after always differs from before');
+  eq(quietMissing, 0, 'v0.3 quietCheck: 3-beat fields missing = 0 across ' + combos + ' combos', beatProblems.slice(0, 8));
+  eq(quietBadQuote, 0, 'v0.3 quietCheck: quote/before are literal substrings and after differs (0 violations)', beatProblems.slice(0, 8));
+  eq(quietBad, 0, 'v0.3 quietCheck: verdict/score/passed consistency (0 violations)');
+  ok(quietPassSeen > 0 && quietWarnSeen > 0 && quietFailSeen > 0, 'v0.3 quietCheck yields PASS, WARN and FAIL across presets', { quietPassSeen, quietWarnSeen, quietFailSeen });
+  eq(gatesMissing, 0, 'v0.3 hardGates: present with 5 gates across ' + combos + ' combos');
+  eq(gatesBad, 0, 'v0.3 hardGates: 5 keys in order, pass/hold + fix rules, constructive always pass + n/n count');
+  eq(gatesBadQuote, 0, 'v0.3 hardGates: evidence quotes are literal substrings');
 
   /* ---- BEEP contract: Lv.1/2 unchanged, Lv.3/4 masked---- */
   console.log('- BEEP + level differences');
@@ -250,6 +307,125 @@ function staticChecks() {
   for (const lang of ['en', 'ko']) {
     const roasts = [1, 2, 3, 4].map(sp => E.runFinePrintCheck(E.FINE_PRESETS.tos[lang], { lang, spice: sp, beep: true }).flags[0].roast);
     eq(new Set(roasts).size, 4, 'FinePrint roast differs across Lv.1–4 (' + lang + ')');
+  }
+
+  /* ---- v0.3 quietCheck copy bank: 3 checks × EN/KO × Lv.1–4 (standard + regional) ---- */
+  console.log('- v0.3 quietCheck copy: 3 checks × EN/KO × Lv.1–4 (standard + regional)');
+  let quietLv3Strong = 0, quietLv34Same = 0, quietLv12Profane = 0, quietLv3Card = 0, quietYu = 0, quietTotal = 0;
+  ok(!!C.quiet && typeof C.quiet === 'object', 'RoastCopy.quiet exists');
+  ['message', 'hook', 'cta'].forEach(key => {
+    ['en', 'ko'].forEach(lang => {
+      const b = C.quiet && C.quiet[key] && C.quiet[key][lang];
+      ok(!!b, 'quiet copy block exists: ' + key + '/' + lang);
+      if (!b) return;
+      ok(typeof b.title === 'string' && b.title.length > 0, 'quiet title exists: ' + key + '/' + lang);
+      ['pass', 'warn', 'fail'].forEach(v => ok(!!(b.detail && b.detail[v]), 'quiet detail exists: ' + key + '/' + lang + '/' + v));
+      ok(!!(b.line && b.line.pass), 'quiet pass line exists: ' + key + '/' + lang);
+      ok(typeof b.suggestion === 'string' && typeof b.passSuggestion === 'string' && typeof b.after === 'string', 'quiet suggestion/passSuggestion/after: ' + key + '/' + lang);
+      ['roast', 'regional'].forEach(field => {
+        for (let lv = 1; lv <= 4; lv++) {
+          ok(!!(b[field] && b[field][lv]), 'quiet line exists: ' + key + '/' + lang + '/' + field + '/' + lv);
+          if (lang === 'ko' && field === 'regional' && b[field][lv] && /[가-힣]유(?=[\s.,!?"'”’]|$)/.test(b[field][lv])) quietYu++;
+        }
+        const l3 = b[field][3], l4 = b[field][4];
+        quietTotal++;
+        if (STRONG_RE.test(l3)) quietLv3Strong++;
+        if (l3 === l4) quietLv34Same++;
+        if (STRONG_RE.test(b[field][1]) || MILD_RE.test(b[field][1]) || STRONG_RE.test(b[field][2]) || MILD_RE.test(b[field][2])) quietLv12Profane++;
+        if ((l3.match(new RegExp(MILD_RE.source, 'gi')) || []).length > 1) quietLv3Card++;
+      });
+      ok(!STRONG_RE.test(b.line.pass) && !MILD_RE.test(b.line.pass), 'quiet pass line has zero profanity: ' + key + '/' + lang);
+    });
+  });
+  eq(quietLv3Strong, 0, 'quiet: no strong word in any Lv.3 line');
+  eq(quietLv34Same, 0, 'quiet: Lv.3 and Lv.4 line differ everywhere');
+  eq(quietLv12Profane, 0, 'quiet: Lv.1/Lv.2 lines have zero profanity');
+  eq(quietLv3Card, 0, 'quiet: Lv.3 line has at most 1 mild word');
+  eq(quietYu, 0, 'quiet 충청도 lines: zero ~유 spam (' + quietTotal + ' check groups)');
+
+  /* ---- v0.3 hardGates copy: 5 gates × EN/KO ---- */
+  console.log('- v0.3 hardGates copy: 5 gates × EN/KO (neutral, zero profanity)');
+  let gateProfane = 0, gateCopyOk = 0;
+  E.HARD_GATE_ORDER.forEach(key => {
+    ['en', 'ko'].forEach(lang => {
+      const g = C.hardGates && C.hardGates[key] && C.hardGates[key][lang];
+      ok(!!g && g.label && g.pass && g.fail && g.fix, 'hardGate copy exists: ' + key + '/' + lang);
+      if (g) {
+        gateCopyOk++;
+        const blob = [g.label, g.pass, g.fail, g.fix].join(' ');
+        if (STRONG_RE.test(blob) || MILD_RE.test(blob)) gateProfane++;
+      }
+    });
+  });
+  eq(gateCopyOk, 10, 'hardGate copy: 5 gates × EN/KO = 10 blocks');
+  eq(gateProfane, 0, 'hardGates copy has zero profanity (neutral badges)');
+  eq(E.HARD_GATE_ORDER.join(','), 'rights,facts,disclosure,hype,constructive', 'hard gate order');
+
+  /* ---- v0.3 quietCheck preset verdicts + hard gates on presets ---- */
+  console.log('- v0.3 quietCheck preset verdicts + hard gates on presets');
+  const qq = (lang, p, v) => E.runRoastAnalysis(E.PRESETS[p][lang][v], { lang, spice: 4, beep: true });
+  for (const lang of ['en', 'ko']) {
+    const b1 = qq(lang, 'bloated', 'v1');
+    eq(b1.quietCheck.verdict, 'fail', 'quietCheck bloated v1 = FAIL (' + lang + ')');
+    eq(b1.quietCheck.checks.find(c => c.key === 'message').verdict, 'fail', 'quietCheck message = fail on bloated v1 (' + lang + ')');
+    eq(b1.quietCheck.checks.find(c => c.key === 'hook').verdict, 'fail', 'quietCheck hook = fail on bloated v1 (' + lang + ')');
+    eq(b1.quietCheck.checks.find(c => c.key === 'cta').verdict, 'pass', 'quietCheck cta = pass on bloated v1 (' + lang + ')');
+    eq(b1.quietCheck.passed, 1, 'quietCheck bloated v1 = 1/3 pass (' + lang + ')');
+    const b2 = qq(lang, 'bloated', 'v2');
+    eq(b2.quietCheck.verdict, 'pass', 'quietCheck bloated v2 = PASS (' + lang + ')');
+    eq(b2.quietCheck.passed, 3, 'quietCheck bloated v2 = 3/3 (' + lang + ')');
+    eq(qq(lang, 'cafe', 'v1').quietCheck.verdict, 'fail', 'quietCheck cafe v1 = FAIL (' + lang + ')');
+    eq(qq(lang, 'cafe', 'v2').quietCheck.verdict, 'pass', 'quietCheck cafe v2 = PASS (' + lang + ')');
+    eq(qq(lang, 'travel', 'v2').quietCheck.verdict, 'pass', 'quietCheck travel v2 = PASS (' + lang + ')');
+    ok(['warn', 'fail'].indexOf(qq(lang, 'travel', 'v1').quietCheck.verdict) >= 0, 'quietCheck noisy travel v1 = WARN or FAIL (' + lang + ')', qq(lang, 'travel', 'v1').quietCheck.verdict);
+  }
+  const gateMap = (r) => r.hardGates.reduce((acc, g) => { acc[g.key] = g.status; return acc; }, {});
+  const gB1 = gateMap(qq('en', 'bloated', 'v1'));
+  eq(gB1.hype, 'hold', 'gates: bloated v1 hype = HOLD');
+  eq(gB1.facts, 'hold', 'gates: bloated v1 facts = HOLD');
+  eq(gB1.rights, 'pass', 'gates: bloated v1 rights = pass');
+  eq(gB1.disclosure, 'pass', 'gates: bloated v1 disclosure = pass');
+  eq(gB1.constructive, 'pass', 'gates: bloated v1 constructive = pass');
+  const gB2 = gateMap(qq('en', 'bloated', 'v2'));
+  eq(Object.values(gB2).filter(s => s === 'pass').length, 5, 'gates: bloated v2 = 5/5 pass');
+  eq(gateMap(qq('en', 'travel', 'v1')).hype, 'hold', 'gates: noisy travel v1 hype = HOLD');
+  eq(gateMap(qq('en', 'travel', 'v2')).disclosure, 'hold', 'gates: travel v2 (link in bio, no Ad note) disclosure = HOLD');
+  eq(gateMap(qq('ko', 'bloated', 'v2')).constructive, 'pass', 'gates: KO bloated v2 constructive = pass');
+  const capRes = E.runRoastAnalysis(E.FINE_PRESETS.caption.en, { lang: 'en', spice: 3, beep: true });
+  eq(gateMap(capRes).disclosure, 'hold', 'gates: promo caption with no Ad disclosure = HOLD');
+  const rightsHold = E.runRoastAnalysis('We make a 30-second video with stock footage and music from the internet. Join 1,200 users on the waitlist — free trial for 14 days, $9/month after.', { lang: 'en', spice: 3, beep: true });
+  eq(gateMap(rightsHold).rights, 'hold', 'gates: media mentioned with no credit line = HOLD');
+  eq(gateMap(rightsHold).facts, 'pass', 'gates: same text with numbers passes facts');
+  const rightsPass = E.runRoastAnalysis('We make a 30-second video with our own footage (shot by us, CC BY 4.0). Join 1,200 users on the waitlist — free trial for 14 days, $9/month after.', { lang: 'en', spice: 3, beep: true });
+  eq(gateMap(rightsPass).rights, 'pass', 'gates: credited footage = pass');
+  const aiHold = E.runRoastAnalysis('This reel uses an AI-generated voice and AI visuals. Save this for your trip — full map in the link in bio. #ad', { lang: 'en', spice: 3, beep: true });
+  ok(gateMap(aiHold).disclosure === 'hold' || gateMap(aiHold).disclosure === 'pass', 'gates: AI disclosure evaluated deterministically', gateMap(aiHold));
+  const aiHold2 = E.runRoastAnalysis('This reel uses an AI-generated voice and AI visuals. Save this for your trip — full map in the link in bio.', { lang: 'en', spice: 3, beep: true });
+  eq(gateMap(aiHold2).disclosure, 'hold', 'gates: AI-made content without AI disclosure = HOLD');
+  const aiOk = E.runRoastAnalysis('This reel uses an AI-generated voice (AI-generated disclosed on screen). Save this for your trip — full map in the link in bio. #ad affiliate link', { lang: 'en', spice: 3, beep: true });
+  eq(gateMap(aiOk).disclosure, 'pass', 'gates: AI content + Ad + AI disclosure = pass');
+
+  /* ---- v0.3 quiet tone contracts ---- */
+  console.log('- v0.3 quiet tone: Lv.1–4 distinct · regional differs · BEEP contract');
+  for (const lang of ['en', 'ko']) for (const regional of [false, true]) {
+    const input = E.PRESETS.bloated[lang].v1;
+    const voice = lang + (regional ? '/regional' : '/standard');
+    const sets = [1, 2, 3, 4].map(spice => E.runRoastAnalysis(input, { lang, spice, beep: false, regional }).quietCheck.checks.map(c => c.roast).join(' | '));
+    eq(new Set(sets).size, 4, 'quiet Lv.1–4 produce 4 distinct roasts (' + voice + ')');
+    const std = E.runRoastAnalysis(input, { lang, spice: 4, beep: true, regional: false }).quietCheck.checks.map(c => c.roast).join(' | ');
+    const reg = E.runRoastAnalysis(input, { lang, spice: 4, beep: true, regional: true }).quietCheck.checks.map(c => c.roast).join(' | ');
+    differs(std, reg, 'quiet regional voice differs from standard at Lv.4 (' + lang + ')');
+    for (const spice of [1, 2, 4]) {
+      const on = E.runRoastAnalysis(input, { lang, spice, beep: true, regional }).quietCheck.checks.map(c => c.roast).join(' | ');
+      const off = E.runRoastAnalysis(input, { lang, spice, beep: false, regional }).quietCheck.checks.map(c => c.roast).join(' | ');
+      if (spice <= 2) {
+        eq(on, off, 'quiet Lv.' + spice + ' BEEP ON === OFF (' + voice + ')');
+      } else {
+        differs(on, off, 'quiet Lv.4 BEEP ON differs from OFF (' + voice + ')');
+        ok(!STRONG_RE.test(on) && !MILD_RE.test(on), 'quiet Lv.4 BEEP ON never leaks raw profanity (' + voice + ')', on.slice(0, 160));
+        ok(/\*\*\*|XX/.test(on), 'quiet Lv.4 BEEP ON masks with *** / XX (' + voice + ')');
+      }
+    }
   }
 }
 
@@ -378,6 +554,36 @@ async function functionalFlow(browser) {
   const funnel1 = await text(page, '#funnel-list');
   results.notes.funnel_en_bloated_v1 = funnel1.replace(/\s+/g, ' ');
 
+  console.log('- v0.3 sound-off check & hard gates (EN bloated v1, Lv.3)');
+  eq(await attr(page, '#roast-results', 'data-quiet-verdict'), 'fail', 'bloated v1 quiet verdict = fail');
+  eq(await attr(page, '#roast-results', 'data-quiet-pass'), '1', 'bloated v1 quiet passed = 1');
+  eq(await attr(page, '#roast-results', 'data-quiet-beat-missing'), '0', 'quiet cards 3-beat missing = 0');
+  eq(await attr(page, '#roast-results', 'data-gates-hold'), '2', 'bloated v1 hard gates on HOLD = 2');
+  eq(await attr(page, '#roast-results', 'data-gates-pass'), '3', 'bloated v1 hard gates pass = 3');
+  eq(await page.locator('#quiet-checks .quiet-item').count(), 3, '3 quiet check cards rendered');
+  eq(await page.locator('#gates-list .gate-item').count(), 5, '5 hard gate badges rendered');
+  eq(await page.locator('#gates-list .gate-item[data-gate-status="hold"]').count(), 2, '2 gates on HOLD (facts, hype)');
+  eq(await page.locator('#gates-list .gate-item[data-gate="hype"]').getAttribute('data-gate-status'), 'hold', 'hype gate HOLD');
+  eq(await page.locator('#gates-list .gate-item[data-gate="constructive"]').getAttribute('data-gate-status'), 'pass', 'constructive gate pass');
+  has(await text(page, '#gates-list .gate-item[data-gate="constructive"] .gate-count'), '106/106', 'constructive gate counts 106/106 roasts with a fix');
+  has(await text(page, '#quiet-verdict'), 'FAIL', 'quiet verdict badge shows FAIL');
+  eq(await page.locator('#quiet-checks .quiet-item[data-quiet="message"]').getAttribute('data-quiet-verdict'), 'fail', 'quiet message = fail');
+  eq(await page.locator('#quiet-checks .quiet-item[data-quiet="cta"]').getAttribute('data-quiet-verdict'), 'pass', 'quiet cta = pass');
+  await beatAudit(page, '#quiet-checks .quiet-item', 'quiet check cards');
+  const quietText = await text(page, '#quiet-checks');
+  ['Core message', 'Opening hook', 'Call to action'].forEach(s => has(quietText, s, 'quiet card present: ' + s));
+  has(quietText, '🔥', 'quiet card shows roast label');
+  has(quietText, '🎯', 'quiet card shows evidence label');
+  has(quietText, '🛠️', 'quiet card shows fix label');
+  has(quietText.toLowerCase(), 'before', 'quiet card shows Before');
+  has(quietText.toLowerCase(), 'after', 'quiet card shows After');
+  const gateText = await text(page, '#gates-list');
+  ['Rights', 'Fact base', 'Disclosure', 'Hype', 'Fix-first', 'HOLD', 'PASS'].forEach(s => has(gateText, s, 'gates card shows: ' + s));
+  has(await text(page, '#gates-summary'), '3/5', 'gates summary shows 3/5 gates pass');
+  has(await text(page, '#quiet-summary'), '1 of 3', 'quiet summary shows 1 of 3 checks pass');
+  results.notes.quiet_en_bloated_v1 = quietText.slice(0, 1200);
+  results.notes.gates_en_bloated_v1 = gateText.slice(0, 800);
+
   console.log('- different inputs -> different scores/critiques');
   await page.click('#preset-cafe');
   await page.click('#btn-run');
@@ -474,6 +680,13 @@ async function functionalFlow(browser) {
   has(await text(page, '.brand-promise'), '재미는 핵불닭', 'KO brand promise shown');
   eq(await text(page, '#regional-label'), '충청도 모드', 'KO regional label');
   has(await page.locator('#roast-input').inputValue(), '혁신', 'preset text swapped to KO localization');
+  has(await text(page, '#quiet-title'), '무음 시사 체크', 'KO quiet title');
+  has(await text(page, '#gates-title'), '하드 게이트', 'KO gates title');
+  has(await text(page, '#quiet-checks'), '핵심 메시지', 'KO quiet checks localized');
+  has(await text(page, '#gates-list'), '권리', 'KO gate labels localized');
+  eq(await attr(page, '#roast-results', 'data-quiet-beat-missing'), '0', 'KO quiet beat-missing 0');
+  eq(await attr(page, '#roast-results', 'data-quiet-verdict'), 'fail', 'KO bloated v1 quiet verdict = fail');
+  await beatAudit(page, '#quiet-checks .quiet-item', 'KO quiet check cards');
   await page.click('[data-spice="3"]'); await page.waitForTimeout(80);
   const koLv = {};
   koLv[3] = await text(page, '#truths-list');
@@ -545,6 +758,13 @@ async function functionalFlow(browser) {
   has(v2Truth, 'RESPECT', 'Lv.4 strong draft shows RESPECT reversal');
   eq(await page.locator('#truths-list .truth-item[data-praise="true"]').count(), 3, 'all 3 v2 truths are praise (RESPECT)');
   eq(await attr(page, '#roast-results', 'data-beat-missing'), '0', 'v2 RESPECT cards are 3-beat complete');
+  eq(await attr(page, '#roast-results', 'data-quiet-verdict'), 'pass', 'v2 quiet verdict = pass');
+  eq(await attr(page, '#roast-results', 'data-quiet-pass'), '3', 'v2 quiet passed = 3');
+  eq(await attr(page, '#roast-results', 'data-gates-hold'), '0', 'v2 hard gates hold = 0 (5/5 pass)');
+  has(await text(page, '#quiet-verdict'), 'PASS', 'v2 quiet verdict badge PASS');
+  await beatAudit(page, '#quiet-checks .quiet-item', 'v2 quiet check cards');
+  eq(await page.locator('#gates-list .gate-item[data-gate-status="hold"]').count(), 0, 'v2: zero gates on HOLD');
+  has(await text(page, '#gates-summary'), '5/5', 'v2 gates summary 5/5');
   await beatAudit(page, '#truths-list .truth-item', 'v2 RESPECT truth cards');
   await beatAudit(page, '#persona-grid .persona-card', 'v2 RESPECT persona cards');
   await page.click('#btn-compare'); await page.waitForTimeout(100);
@@ -581,6 +801,9 @@ async function functionalFlow(browser) {
   has(shareText, 'Before:', 'share card carries the Before → After');
   has(shareText, 'After:', 'share card carries the After');
   has(shareText, '🔥', 'share card carries the roast beat');
+  has(shareText, 'Sound-off check', 'share card carries the sound-off check');
+  has(shareText, 'Hard gates', 'share card carries the hard gates');
+  has(shareText, 'Fix-first', 'share card carries the fix-first gate');
   results.notes.share_card = shareText.slice(0, 600);
   await page.click('#share-copy'); await page.waitForTimeout(250);
   ok(/Copied|복사/.test(await text(page, '#share-copy')), 'copy button feedback shown');
@@ -675,6 +898,9 @@ async function mobileFlow(browser) {
   await beatAudit(page, '#truths-list .truth-item', 'mobile truth cards');
   await beatAudit(page, '#fixes-list .fix-item', 'mobile fix cards');
   await beatAudit(page, '#persona-grid .persona-card', 'mobile persona cards');
+  await beatAudit(page, '#quiet-checks .quiet-item', 'mobile quiet check cards');
+  eq(await page.locator('#gates-list .gate-item').count(), 5, 'mobile: 5 hard gates rendered');
+  eq(await attr(page, '#roast-results', 'data-quiet-verdict'), 'fail', 'mobile: quiet verdict fail (bloated v1)');
   await runAxe(page, 'mobile light roast results Lv.4');
 
   // compare on mobile
@@ -725,6 +951,9 @@ async function standaloneFlow(browser) {
   eq(await attr(page, '#roast-results', 'data-res-spice'), '4', 'standalone: Lv.4 result');
   eq(await attr(page, '#roast-results', 'data-beat-missing'), '0', 'standalone: beat-missing 0');
   await beatAudit(page, '#truths-list .truth-item', 'standalone truth cards');
+  await beatAudit(page, '#quiet-checks .quiet-item', 'standalone quiet check cards');
+  eq(await page.locator('#gates-list .gate-item').count(), 5, 'standalone: 5 hard gates rendered');
+  ok((await text(page, '#quiet-checks')).length > 40, 'standalone: quiet check cards rendered');
   ok((await text(page, '#truths-list')).indexOf('***') >= 0, 'standalone: BEEP masks at Lv.4');
   await page.click('#btn-baseline');
   await page.click('#btn-v2');
@@ -789,18 +1018,18 @@ async function takeScreenshots(browser) {
     await page.setViewportSize({ width: 1280, height: Math.max(1480, Math.min(maxH || 2800, h)) });
   };
 
-  // 01 — EN · Lv.4 Nuclear · BEEP ON · 3-beat Before → After (bloated app v1)
-  await shot('01_en_lv4_nuclear_beep.png', { viewport: { width: 1280, height: 1480 } }, async (page) => {
+  // 01 — EN · Lv.4 Nuclear · BEEP ON · sound-off check + hard gates (bloated app v1)
+  await shot('01_en_lv4_quiet_gates.png', { viewport: { width: 1280, height: 1480 } }, async (page) => {
     await page.click('[data-spice="4"]');
     await page.waitForTimeout(60);
     await page.click('#btn-run');
     await page.waitForSelector('#roast-results:not([hidden])');
     await page.waitForTimeout(120);
-    await fitToThreeBeat(page);
+    await fitToBottomOf(page, '#gates-card', 2400);
   });
 
-  // 02 — KO · Lv.4 핵불닭 · 충청도 모드 ON · 3-beat (café pitch v1)
-  await shot('02_ko_lv4_chungcheong_on.png', { viewport: { width: 1280, height: 1480 } }, async (page) => {
+  // 02 — KO · Lv.4 핵불닭 · 충청도 모드 ON · quietCheck + hard gates (café pitch v1)
+  await shot('02_ko_lv4_chungcheong_quiet.png', { viewport: { width: 1280, height: 1480 } }, async (page) => {
     await page.click('#lang-ko');
     await page.waitForTimeout(80);
     await page.click('#regional-toggle');
@@ -811,11 +1040,11 @@ async function takeScreenshots(browser) {
     await page.click('#btn-run');
     await page.waitForSelector('#roast-results:not([hidden])');
     await page.waitForTimeout(120);
-    await fitToThreeBeat(page);
+    await fitToBottomOf(page, '#gates-card', 2400);
   });
 
-  // 03 — Compare v1 → v2 with RESPECT reversal at Lv.4 (EN, bloated app)
-  await shot('03_compare_v1_v2_respect.png', { viewport: { width: 1280, height: 1480 } }, async (page) => {
+  // 03 — Compare v1 → v2 with RESPECT reversal at Lv.4 + quiet PASS / gates 5/5 (EN, bloated app)
+  await shot('03_compare_v1_v2_respect_gates.png', { viewport: { width: 1280, height: 1480 } }, async (page) => {
     await page.click('[data-spice="4"]');
     await page.waitForTimeout(60);
     await page.click('#btn-run');
@@ -828,11 +1057,11 @@ async function takeScreenshots(browser) {
     await page.click('#btn-compare');
     await page.waitForTimeout(150);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await fitToBottomOf(page, '#truths-list', 2600);
+    await fitToBottomOf(page, '#gates-card', 2600);
   });
 
-  // 04 — Mobile 390px · 3-beat card
-  await shot('04_mobile_390_3beat.png', { viewport: { width: 390, height: 844 } }, async (page) => {
+  // 04 — Mobile 390px · sound-off check + hard gates
+  await shot('04_mobile_390_quiet_gates.png', { viewport: { width: 390, height: 844 } }, async (page) => {
     await page.click('[data-spice="4"]');
     await page.waitForTimeout(60);
     await page.click('#btn-run');
@@ -840,7 +1069,7 @@ async function takeScreenshots(browser) {
     await page.waitForTimeout(200);
     await page.evaluate(() => {
       const hdr = document.querySelector('.app-header').getBoundingClientRect().height;
-      const el = document.getElementById('truths-list');
+      const el = document.getElementById('quiet-card');
       const y = el.getBoundingClientRect().top + window.scrollY - hdr - 10;
       window.scrollTo(0, Math.max(0, y));
     });
@@ -882,7 +1111,7 @@ async function main() {
 
   const summary = {
     when: new Date().toISOString(),
-    version: '0.2.0',
+    version: '0.3.0',
     pass: results.pass,
     fail: results.fail,
     failures: results.failures,

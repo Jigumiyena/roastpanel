@@ -2469,6 +2469,283 @@
     }
   };
 
+  /* ================================================================== *
+   * v0.3 UPGRADE — quietCheck (무음 시사) + hardGates[] (하드 게이트)
+   *   quietCheck: 소리를 꺼도 핵심 메시지·오프닝 훅·CTA가 읽히는지
+   *     PASS / WARN / FAIL로 점검하고, 세 항목 모두 3박자
+   *     (roast -> evidence.quote -> suggestion + beforeAfter)를 유지한다.
+   *   hardGates: 권리 · 사실 근거 · 고지 · 과장 · 대안 없는 욕설 금지.
+   *   v0.2의 4단계 매운맛·충청도/Midwestern·BEEP·3박자·FinePrint는 그대로.
+   * ================================================================== */
+  Object.assign(ui.en, {
+    'brand.version': 'v0.3 · local prototype',
+    'brand.tagline': '100 simulated personas roast your idea — then show the evidence, the sound-off check, hard gates and a rewrite.',
+    'quiet.title': 'Sound-off check',
+    'quiet.sub': 'Read it muted: do the core message, the opening hook and the CTA still land?',
+    'quiet.legend': 'PASS / WARN / FAIL · every check keeps the 3-beat (roast → evidence → fix).',
+    'quiet.pass': 'PASS',
+    'quiet.warn': 'WARN',
+    'quiet.fail': 'FAIL',
+    'quiet.summary': '{pass} of {n} checks pass with the sound off',
+    'gates.title': 'Hard gates',
+    'gates.sub': 'Must-pass checks from the production playbook. A HOLD means fix it before you publish.',
+    'gates.pass': 'PASS',
+    'gates.hold': 'HOLD',
+    'gates.summary': '{pass}/{total} gates pass',
+    'gates.fix': 'Fix',
+    'footer.disclaimer': 'RoastPanel v0.3 is a local demo: every number comes from deterministic rules in your browser (roast · sound-off check · hard gates), every line is 3-beat (roast → evidence → fix), and a production build can swap in Amazon Bedrock behind the same runRoastAnalysis() interface.'
+  });
+  Object.assign(ui.ko, {
+    'brand.version': 'v0.3 · 로컬 프로토타입',
+    'brand.tagline': '출시 전에 시뮬레이션 페르소나 100명이 굽고, 근거와 무음 시사·하드 게이트·수정안까지 짚어 줍니다.',
+    'quiet.title': '무음 시사 체크',
+    'quiet.sub': '소리를 끄고 봐도 핵심 메시지·오프닝 훅·CTA가 읽히나요?',
+    'quiet.legend': 'PASS / WARN / FAIL · 세 항목 모두 3박자(로스트 → 근거 → 수정안)로 나옵니다.',
+    'quiet.pass': 'PASS',
+    'quiet.warn': 'WARN',
+    'quiet.fail': 'FAIL',
+    'quiet.summary': '무음 상태에서 {n}개 중 {pass}개 통과',
+    'gates.title': '하드 게이트',
+    'gates.sub': '제작 플레이북의 필수 게이트. HOLD(보류)는 게시 전에 고치라는 뜻입니다.',
+    'gates.pass': 'PASS',
+    'gates.hold': 'HOLD',
+    'gates.summary': '게이트 {total}개 중 {pass}개 통과',
+    'gates.fix': '고치기',
+    'footer.disclaimer': 'RoastPanel v0.3은 로컬 데모입니다. 모든 숫자는 브라우저 안 결정적 규칙에서 나오고(로스트·무음 시사·하드 게이트), 모든 문장은 3박자(로스트 → 근거 → 수정안)로 구성되며, 실제 서비스에서는 같은 runRoastAnalysis() 인터페이스 뒤에 Amazon Bedrock을 끼워 넣을 수 있습니다.'
+  });
+
+  /* ---- quietCheck copy: 3 checks × EN/KO × Lv.1–4 (standard + regional) ----
+   * line.pass  : roast beat when the check passes (no profanity, any spice)
+   * roast[1..4]: roast beat when the check is WARN or FAIL (follows spice)
+   * detail     : one-line reason under the PASS / WARN / FAIL badge
+   */
+  const quiet = {
+    message: {
+      en: {
+        title: 'Core message',
+        detail: {
+          pass: 'One concrete message survives with the sound off.',
+          warn: 'The message is partly there, but vague words blur it.',
+          fail: 'No clear core message survives with the sound off.'
+        },
+        line: { pass: 'Sound off, the core message still reads — concrete, specific and repeatable.' },
+        roast: {
+          1: 'With the sound off, the message is still blurry — nobody could repeat what this is about in one line. Say what it is, who it is for, and one number.',
+          2: 'Sound off, and there is no single message left standing. Too many fuzzy words are doing the job a plain sentence should do.',
+          3: 'Mute it and the message disappears. “Amazing” and “revolutionary” do all the heavy lifting while the actual point stays off-screen.',
+          4: 'Mute it and there is no fucking message left — just a pile of buzzwords hoping someone guesses what you sell. One concrete sentence, or it is invisible.'
+        },
+        regional: {
+          1: 'Well, honey, with the sound off I still could not tell my sister what this is about. That is alright — one plain sentence would fix it right up.',
+          2: 'Oh, dear. Sound off, and there is not one sentence a neighbor could repeat about what you do. Too many soft words, not enough point.',
+          3: 'Bless your heart, I muted it and the whole message wandered off. A pile of “amazing” and not a damn thing I could write on a casserole lid.',
+          4: 'Sweet pea, I turned the sound off and the message went with it. “Revolutionary” is not a fucking message — one plain sentence would do more than all of it.'
+        },
+        suggestion: 'Rewrite the first two lines as one sentence: [what it is] + [who it is for] + [one number or result]. Put the same line on screen as text.',
+        passSuggestion: 'Keep it — and repeat this same sentence as on-screen text in the first frame.',
+        after: '[Product] turns [messy input] into [concrete result] in [N] seconds — for [who].'
+      },
+      ko: {
+        title: '핵심 메시지',
+        detail: {
+          pass: '소리를 꺼도 핵심 메시지 한 줄이 남아요.',
+          warn: '메시지가 반쯤은 보이지만 뭉뚱그린 말이 흐려요.',
+          fail: '소리를 끄면 남는 핵심 메시지가 없어요.'
+        },
+        line: { pass: '소리를 꺼도 핵심 메시지가 읽혀요 — 구체적이고, 한 줄로 옮길 수 있어요.' },
+        roast: {
+          1: '소리를 꺼도 핵심 메시지가 아직 흐릿해요. 이게 뭔지 한 줄로 말하고, 누구를 위한 건지와 숫자 하나를 붙여 보세요.',
+          2: '음소거하고 보면 남는 메시지가 없어요. 뭉뚱그린 말들이 평범한 한 문장 몫을 대신하고 있네요.',
+          3: '음소거하니 메시지도 같이 꺼졌네요. “대박” “혁신”이 온갖 일을 다 하고 정작 뭘 파는지는 화면 밖에 있네요. 한심할 정도예요.',
+          4: '음소거하니 메시지는 좆도 안 보이네요. 뭘 팔지 추측이나 하라는 뻥튀기 단어 더미만 남았어요. 구체적인 한 문장이 없으면 아무도 안 알아봐요.'
+        },
+        regional: {
+          1: '소리를 꺼 놓으니 뭘 말하는 건지 잘 모르겠네. 한 줄만 딱 써 놓으면 되는데 말이여.',
+          2: '음소거하고 보니 남는 말이 하나도 없네. 두루뭉술한 말들이 다 해 먹고 정작 할 말은 어디 갔는가 보지.',
+          3: '소리 꺼 놓으니 메시지가 같이 도망갔네. “대박”이 뭔 일을 다 하네. 뭘 파는지는 아직도 안 써 놨는겨.',
+          4: '음소거하니 뭘 팔 건지 좆도 안 남았네. 뻥튀기 단어만 창고에 쌓아 놨네. 한 줄만 딱 써 놓으면 안 되나벼.'
+        },
+        suggestion: '첫 두 줄을 한 문장으로 다시 쓰세요: [무엇인지] + [누구를 위한 건지] + [숫자나 결과 하나]. 같은 문장을 화면 자막에도 넣으세요.',
+        passSuggestion: '좋아요 — 이 문장 그대로 첫 화면 자막에도 반복해 넣으세요.',
+        after: '[제품]은 [입력]을 [결과]로 [N]초 만에 바꿔 주는, [누구]를 위한 도구입니다.'
+      }
+    },
+    hook: {
+      en: {
+        title: 'Opening hook',
+        detail: {
+          pass: 'The first line works as an on-screen hook.',
+          warn: 'The first line is readable but not yet a hook.',
+          fail: 'The first line gives a muted viewer no reason to stay.'
+        },
+        line: { pass: 'Sound off, the opening still earns the next second: a concrete detail lands in line one.' },
+        roast: {
+          1: 'The very first line is a polite hello, not a hook. With the sound off, the opening needs one concrete detail right at the top.',
+          2: 'The first line gives a muted viewer no reason to keep going. No number, no question, no sharp detail — just a warm-up.',
+          3: 'Mute it and the opening is just a damn announcement. “Introducing…” loses a scroller before the second line.',
+          4: 'With the sound off, your opening wastes the fucking first second. No number, no tension, just a press release. Put the payoff in line one.'
+        },
+        regional: {
+          1: 'Well, the first line is real polite, but with the sound off it does not give me much to hold onto. One concrete detail up top would help.',
+          2: 'Oh, honey, the first line is a warm-up. A muted scroller gets no reason to stay past it.',
+          3: 'Bless your heart, the opening is an announcement, not a hook. “Introducing” loses a scroller before the second line, I am afraid.',
+          4: 'Honey, muted, the opening is a fucking press release. No number, no tension, nothing to hold onto. Put the payoff in line one.'
+        },
+        suggestion: 'Open with one concrete detail — a number, a question, or the result. Save “Introducing…” for the second line.',
+        passSuggestion: 'Keep it — the first line already carries a concrete detail. Make sure it is the first thing on screen.',
+        after: '[Result] in [N] seconds — here is the exact [route] I gave [N] people.'
+      },
+      ko: {
+        title: '오프닝 훅',
+        detail: {
+          pass: '첫 줄이 화면 훅으로 작동해요.',
+          warn: '첫 줄은 읽히지만 아직 훅은 아니에요.',
+          fail: '첫 줄이 소리 없는 시청자에게 머물 이유를 못 줘요.'
+        },
+        line: { pass: '소리를 꺼도 첫 줄이 다음 1초를 벌어요 — 구체적인 디테일이 먼저 보여요.' },
+        roast: {
+          1: '첫 줄이 인사말에 가까워요. 소리를 꺼도 첫 화면에서 구체적인 디테일 하나가 눈에 들어와야 해요.',
+          2: '첫 줄이 음소거한 시청자에게 계속 볼 이유를 안 줘요. 숫자도 질문도 없이 몸풀기만 하네요.',
+          3: '음소거하고 보면 오프닝이 그냥 안내 방송이에요. “소개합니다”로 시작하면 두 번째 줄은 아무도 안 봐요.',
+          4: '소리를 꺼 놓으면 첫 1초를 좆도 안 쓰고 날리네요. 숫자도 긴장감도 없이 보도자료만 던졌어요. 첫 줄에 결과부터 박으세요.'
+        },
+        regional: {
+          1: '첫 줄이 인사말이네. 소리 꺼 놓고 봐도 뭐 하나 눈에 들어와야 할 텐데, 조금만 더 구체적으로 써 보지.',
+          2: '첫 줄만 보고는 다음 줄을 볼 이유가 없네. 숫자도 질문도 없이 몸만 풀고 있네.',
+          3: '소리 꺼 놓으니 오프닝이 안내 방송이네. “소개합니다”라고 쓰면 두 번째 줄은 안 보는겨.',
+          4: '소리 꺼 놓으면 첫 1초가 좆도 안 남네. 보도자료만 던져 놨네. 첫 줄에 결과부터 써 놓으면 안 되나벼.'
+        },
+        suggestion: '첫 줄에 숫자·질문·결과 중 하나를 먼저 놓으세요. “소개합니다”는 두 번째 줄로 미루세요.',
+        passSuggestion: '좋아요 — 첫 줄에 이미 구체적인 디테일이 있어요. 이 줄이 화면에 가장 먼저 뜨게만 하세요.',
+        after: '[N]초 만에 [결과] — 지난달 [N]명에게 그대로 적용한 [코스]입니다.'
+      }
+    },
+    cta: {
+      en: {
+        title: 'Call to action',
+        detail: {
+          pass: 'One clear next step is visible at the end.',
+          warn: 'A next step exists but is buried or competing.',
+          fail: 'No visible next step.'
+        },
+        line: { pass: 'Sound off, the next step is visible at the end — one clear action.' },
+        roast: {
+          1: 'With the sound off, the viewer reaches the end and sees no clear next step. Add one visible action line.',
+          2: 'A muted viewer finishes reading and still does not know what to do next. One plain next step — nothing else.',
+          3: 'Sound off, the last line is a damn dead end. No visible next step means the click never happens.',
+          4: 'Mute it and the ending is a fucking dead end. No next step, no click. One visible action line, or all of this was decoration.'
+        },
+        regional: {
+          1: 'Well, with the sound off I got to the end and was not sure what you wanted me to do. One little line at the bottom would help.',
+          2: 'Honey, muted, the ending just stops. Put one plain next step at the bottom and folks will know what to do.',
+          3: 'Bless your heart, sound off the last line is a dead end. Not a thing to click. One visible action line, please.',
+          4: 'Sweet pea, with the sound off the ending is a fucking dead end. No next step, no click. Add one visible action line.'
+        },
+        suggestion: 'End with one visible action line: [verb] + [where]. Keep it to a single next step.',
+        passSuggestion: 'Keep it — one visible next step at the end. Do not add a second competing button.',
+        after: 'Save this for your [trip] — the full [map] is in the link in bio.'
+      },
+      ko: {
+        title: '행동 유도(CTA)',
+        detail: {
+          pass: '마지막에 다음 행동 하나가 또렷하게 보여요.',
+          warn: '다음 행동은 있지만 묻히거나 여러 개가 경쟁해요.',
+          fail: '눈에 보이는 다음 행동이 없어요.'
+        },
+        line: { pass: '소리를 꺼도 마지막 줄에 다음 행동 하나가 또렷하게 보여요.' },
+        roast: {
+          1: '소리를 꺼도 마지막 줄에서 다음 행동이 눈에 보여야 해요. 한 줄만 분명하게 붙여 보세요.',
+          2: '음소거한 시청자가 다 읽고도 뭘 해야 할지 모르겠대요. 다음 행동 하나만 남기세요.',
+          3: '음소거하면 마지막 줄이 막다른 길이에요. 보이는 다음 행동이 없으면 클릭도 없어요.',
+          4: '소리를 끄면 마지막 줄이 좆도 없는 막다른 길이에요. 다음 행동도 없고 클릭도 없어요. 보이는 한 줄이 없으면 이건 다 장식이에요.'
+        },
+        regional: {
+          1: '소리 꺼 놓고 끝까지 보니 뭘 하라는 건지 잘 모르겠네. 맨 아래에 한 줄만 써 놓으면 되는데 말이여.',
+          2: '음소거하고 보니 끝이 그냥 뚝 끊기네. 다음에 뭘 할지 한 줄만 남겨 놓으면 되는데.',
+          3: '소리 꺼 놓으면 마지막 줄이 막다른 길이네. 누를 것도 하나 없네. 보이는 한 줄만 붙여 놓으면 안 되겠나.',
+          4: '소리를 꺼 놓으면 끝이 좆도 안 남네. 다음 행동도 없고 누를 것도 없네. 한 줄만 붙여 놓으면 안 되나벼.'
+        },
+        suggestion: '마지막 줄에 보이는 행동 한 줄로 끝내세요: [동사] + [어디서]. 다음 행동은 하나만.',
+        passSuggestion: '좋아요 — 마지막 줄에 다음 행동 하나가 보여요. 다른 버튼을 하나 더 붙이지는 마세요.',
+        after: '이번 [여행] 때 저장해 두세요 — 전체 [지도]는 프로필 링크에 있어요.'
+      }
+    }
+  };
+
+  /* ---- hardGates copy: 5 must-pass badges (neutral tone, zero profanity) ---- */
+  const hardGates = {
+    rights: {
+      en: {
+        label: 'Rights',
+        pass: 'No uncredited media implied, or a credit line is present.',
+        fail: 'Media is mentioned without a source, credit or license line.',
+        fix: 'Add one credit line: “Footage/photo/music: [source], [license]”.'
+      },
+      ko: {
+        label: '권리',
+        pass: '출처 없는 외부 미디어 언급이 없거나, 크레디트가 있어요.',
+        fail: '사진·영상·음악을 언급했는데 출처·라이선스·크레디트가 없어요.',
+        fix: '한 줄만 붙이세요: “영상/사진/음악: [출처], [라이선스]”.'
+      }
+    },
+    facts: {
+      en: {
+        label: 'Fact base',
+        pass: 'Claims carry concrete numbers or specifics.',
+        fail: 'No verifiable number or proof in the text.',
+        fix: 'Add one checkable figure: price, time, count or date.'
+      },
+      ko: {
+        label: '사실 근거',
+        pass: '주장에 구체적인 숫자·근거가 붙어 있어요.',
+        fail: '검증할 수 있는 숫자나 근거가 없어요.',
+        fix: '확인 가능한 수치 하나를 붙이세요: 가격·시간·개수·날짜.'
+      }
+    },
+    disclosure: {
+      en: {
+        label: 'Disclosure',
+        pass: 'No undisclosed ad or AI content detected.',
+        fail: 'A link/code or AI-made content is mentioned without a disclosure.',
+        fix: 'Add a small disclosure next to the link or on screen: “Ad · affiliate” or “AI-generated”.'
+      },
+      ko: {
+        label: '고지',
+        pass: '고지 없이 숨긴 광고·AI 콘텐츠가 발견되지 않았어요.',
+        fail: '링크·코드 또는 AI 제작 언급이 있는데 고지가 없어요.',
+        fix: '링크 옆이나 화면에 작게 표기하세요: “광고 · 제휴” 또는 “AI 생성”.'
+      }
+    },
+    hype: {
+      en: {
+        label: 'Hype',
+        pass: 'No exaggeration or guaranteed-result language.',
+        fail: 'Hype or guaranteed-result language is doing the selling.',
+        fix: 'Swap the superlatives for one measurable result.'
+      },
+      ko: {
+        label: '과장',
+        pass: '과장·보장성 표현이 없어요.',
+        fail: '과장·보장성 표현이 세일즈를 대신하고 있어요.',
+        fix: '최상급 수식어를 측정 가능한 결과 하나로 바꾸세요.'
+      }
+    },
+    constructive: {
+      en: {
+        label: 'Fix-first',
+        pass: 'Every roast carries evidence and a concrete fix — no alternative-free roast.',
+        fail: 'A roast is missing its evidence or fix.',
+        fix: 'Drop any line that has no quote or no fix.'
+      },
+      ko: {
+        label: '대안 우선',
+        pass: '모든 로스트에 근거와 구체적 수정안이 붙어 있어요 — 대안 없는 욕설 0.',
+        fail: '근거나 수정안이 빠진 로스트가 있어요.',
+        fix: '인용이나 수정안이 없는 줄은 내보내지 마세요.'
+      }
+    }
+  };
+
   global.RoastCopy = {
     ui: ui,
     groups: groups,
@@ -2480,6 +2757,8 @@
     advice: advice,
     praiseAdvice: praiseAdvice,
     fpAdvice: fpAdvice,
+    quiet: quiet,
+    hardGates: hardGates,
     maskProfanity: maskProfanity,
     fillTemplate: fillTemplate
   };

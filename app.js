@@ -222,6 +222,17 @@
     $('roast-results').setAttribute('data-res-beep', result.beep ? 'on' : 'off');
     $('roast-results').setAttribute('data-res-regional', result.regional ? 'on' : 'off');
     $('roast-results').setAttribute('data-beat-missing', String(countBeatProblems(result)));
+    if (result.quietCheck) {
+      $('roast-results').setAttribute('data-quiet-verdict', result.quietCheck.verdict);
+      $('roast-results').setAttribute('data-quiet-pass', String(result.quietCheck.passed));
+      $('roast-results').setAttribute('data-quiet-beat-missing', String(countQuietBeatProblems(result)));
+    }
+    if (result.hardGates) {
+      var holdCount = 0;
+      result.hardGates.forEach(function (g) { if (g.status === 'hold') holdCount++; });
+      $('roast-results').setAttribute('data-gates-hold', String(holdCount));
+      $('roast-results').setAttribute('data-gates-pass', String(result.hardGates.length - holdCount));
+    }
 
     $('btn-share').disabled = false;
     $('btn-baseline').disabled = false;
@@ -230,6 +241,8 @@
     renderSummary();
     renderFunnel();
     renderDims();
+    renderQuiet();
+    renderGates();
     renderTruths();
     renderFixes();
     renderPersonas();
@@ -317,6 +330,88 @@
   function sevKey(sevLabel) {
     if (sevLabel === 'praise') return 'truths.sevPraise';
     return sevLabel === 'high' ? 'truths.sevHigh' : (sevLabel === 'med' ? 'truths.sevMed' : 'truths.sevLow');
+  }
+
+  /* ------------------------------------------------------------------ *
+   * v0.3 — sound-off check (quietCheck) & hard gates (hardGates[])
+   * ------------------------------------------------------------------ */
+  function quietVerdictKey(v) {
+    return v === 'pass' ? 'quiet.pass' : (v === 'warn' ? 'quiet.warn' : 'quiet.fail');
+  }
+
+  function countQuietBeatProblems(result) {
+    var missing = 0;
+    var q = result.quietCheck;
+    if (!q) return 0;
+    (q.checks || []).forEach(function (c) {
+      missing += beatProblemsForItem({ roast: c.roast, evidence: c.evidence, suggestion: c.suggestion, beforeAfter: c.beforeAfter });
+    });
+    return missing;
+  }
+
+  function renderQuiet() {
+    var r = state.lastResult;
+    if (!r || !r.quietCheck) return;
+    var q = r.quietCheck;
+    var badge = $('quiet-verdict');
+    badge.textContent = t(quietVerdictKey(q.verdict));
+    badge.className = 'verdict-badge quiet-' + q.verdict;
+    $('quiet-summary').textContent = t('quiet.summary', { pass: q.passed, n: q.total });
+
+    var list = $('quiet-checks');
+    clear(list);
+    q.checks.forEach(function (c) {
+      var item = el('article', 'quiet-item quiet-' + c.verdict);
+      item.setAttribute('data-quiet', c.key);
+      item.setAttribute('data-quiet-verdict', c.verdict);
+      item.setAttribute('data-quiet-score', String(c.score));
+      item.setAttribute('data-beat-card', 'quiet');
+
+      var head = el('div', 'quiet-head');
+      head.appendChild(el('span', 'gate-badge gate-' + c.verdict, t(quietVerdictKey(c.verdict))));
+      head.appendChild(el('h3', 'quiet-title', c.title));
+      head.appendChild(el('span', 'quiet-score', c.score + '/100'));
+      item.appendChild(head);
+      item.appendChild(el('p', 'quiet-detail', c.detail));
+
+      appendBeat(item, 'roast', 'beat.roast', { text: c.roast || '', compact: true });
+      appendBeat(item, 'evidence', 'beat.evidence', {
+        quote: (c.evidence && c.evidence.quote) || '',
+        found: (c.evidence && c.evidence.found) || [],
+        missing: (c.evidence && c.evidence.missing) || [],
+        compact: true
+      });
+      appendBeat(item, 'fix', 'beat.fix', { suggestion: c.suggestion || '', beforeAfter: c.beforeAfter || {} });
+      list.appendChild(item);
+    });
+  }
+
+  function renderGates() {
+    var r = state.lastResult;
+    if (!r || !r.hardGates) return;
+    var list = $('gates-list');
+    clear(list);
+    var passCount = 0;
+    r.hardGates.forEach(function (g) {
+      if (g.status === 'pass') passCount++;
+      var li = el('li', 'gate-item gate-' + g.status);
+      li.setAttribute('data-gate', g.key);
+      li.setAttribute('data-gate-status', g.status);
+
+      var head = el('div', 'gate-head');
+      var ico = el('span', 'gate-ico', g.status === 'pass' ? '✅' : '⚠️');
+      ico.setAttribute('aria-hidden', 'true');
+      head.appendChild(ico);
+      head.appendChild(el('span', 'gate-label', g.label));
+      head.appendChild(el('span', 'gate-badge gate-' + g.status, t(g.status === 'pass' ? 'gates.pass' : 'gates.hold')));
+      li.appendChild(head);
+
+      li.appendChild(el('p', 'gate-detail', g.detail));
+      if (g.status === 'hold' && g.fix) li.appendChild(el('p', 'gate-fix', t('gates.fix') + ': ' + g.fix));
+      if (g.count) li.appendChild(el('span', 'gate-count', g.count));
+      list.appendChild(li);
+    });
+    $('gates-summary').textContent = t('gates.summary', { pass: passCount, total: r.hardGates.length });
   }
 
   /* ------------------------------------------------------------------ *
@@ -682,6 +777,21 @@
       (r.beep ? t('regional.on') : t('regional.off')));
     lines.push(t('funnel.title') + ' (' + t('funnel.sub') + '): ' +
       FUNNEL_KEYS.map(function (k) { return t('funnel.' + k) + ' ' + r.funnel[k]; }).join(' · '));
+    if (r.quietCheck) {
+      lines.push(t('quiet.title') + ': ' + t(quietVerdictKey(r.quietCheck.verdict)) + ' (' +
+        t('quiet.summary', { pass: r.quietCheck.passed, n: r.quietCheck.total }) + ')');
+      r.quietCheck.checks.forEach(function (c) {
+        lines.push('   ' + t(quietVerdictKey(c.verdict)) + ' · ' + c.title + ' — ' + c.roast);
+      });
+    }
+    if (r.hardGates) {
+      var gatePass = 0;
+      r.hardGates.forEach(function (g) { if (g.status === 'pass') gatePass++; });
+      lines.push(t('gates.title') + ': ' + t('gates.summary', { pass: gatePass, total: r.hardGates.length }));
+      r.hardGates.forEach(function (g) {
+        lines.push('   ' + (g.status === 'pass' ? t('gates.pass') : t('gates.hold')) + ' · ' + g.label + ' — ' + g.detail);
+      });
+    }
     lines.push('');
     lines.push(t('truths.title') + '  ·  ' + t('beat.legend'));
     r.truths.forEach(function (item) {

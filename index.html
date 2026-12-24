@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="RoastPanel v0.2 — a local prototype of a simulated 100-persona pre-launch critique panel with 4 spice levels, constructive 3-beat feedback (roast → evidence → fix with Before → After) and a FinePrint Check sub-tab. Simulated AI Panel, not real human feedback.">
+  <meta name="description" content="RoastPanel v0.3 — a local prototype of a simulated 100-persona pre-launch critique panel with 4 spice levels, constructive 3-beat feedback (roast → evidence → fix with Before → After), a sound-off check (quietCheck) and hard gates, plus a FinePrint Check sub-tab. Simulated AI Panel, not real human feedback.">
   <title>RoastPanel — 100-Person Simulated Roast Panel</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -29,7 +29,7 @@
         <div class="brand-text">
           <div class="brand-row">
             <h1 class="brand-name" data-i18n="brand.name">RoastPanel</h1>
-            <span class="pill pill-ver" data-i18n="brand.version">v0.2 · local prototype</span>
+            <span class="pill pill-ver" data-i18n="brand.version">v0.3 · local prototype</span>
           </div>
           <p class="brand-tagline" data-i18n="brand.tagline">100 simulated personas roast your idea — then show the evidence and rewrite the line for you.</p>
           <p class="brand-promise" data-i18n="brand.promise">Nuclear honesty. Senior-editor fixes.</p>
@@ -166,6 +166,32 @@
           </div>
         </section>
 
+        <section id="quiet-card" class="card quiet-card" aria-labelledby="quiet-title">
+          <div class="block-head">
+            <div>
+              <h2 id="quiet-title" class="section-title" data-i18n="quiet.title">Sound-off check</h2>
+              <p class="block-sub" data-i18n="quiet.sub">Read it muted: do the core message, the opening hook and the CTA still land?</p>
+            </div>
+            <div class="quiet-head-right">
+              <span id="quiet-verdict" class="verdict-badge quiet-fail">FAIL</span>
+              <span id="quiet-summary" class="block-sub"></span>
+            </div>
+          </div>
+          <div id="quiet-checks" class="quiet-checks"></div>
+          <p class="fine-note" data-i18n="quiet.legend">PASS / WARN / FAIL · every check keeps the 3-beat (roast → evidence → fix).</p>
+        </section>
+
+        <section id="gates-card" class="card gates-card" aria-labelledby="gates-title">
+          <div class="block-head">
+            <div>
+              <h2 id="gates-title" class="section-title" data-i18n="gates.title">Hard gates</h2>
+              <p class="block-sub" data-i18n="gates.sub">Must-pass checks from the production playbook. A HOLD means fix it before you publish.</p>
+            </div>
+            <span id="gates-summary" class="block-sub"></span>
+          </div>
+          <ul id="gates-list" class="gates-list"></ul>
+        </section>
+
         <section id="compare-panel" class="card compare-card" hidden aria-labelledby="compare-title">
           <div class="block-head">
             <h2 id="compare-title" class="section-title" data-i18n="compare.title">v1 → v2 comparison</h2>
@@ -262,7 +288,7 @@
   <footer class="app-footer">
     <div class="container">
       <p data-i18n="footer.note">Local prototype · zero network calls · deterministic rule engine · Simulated AI Panel (not real human feedback) · Not legal advice.</p>
-      <p class="fine-note" data-i18n="footer.disclaimer">RoastPanel v0.2 is a local demo: every number comes from deterministic rules in your browser, every line is 3-beat (roast → evidence → fix), and a production build can swap in Amazon Bedrock behind the same runRoastAnalysis() interface.</p>
+      <p class="fine-note" data-i18n="footer.disclaimer">RoastPanel v0.3 is a local demo: every number comes from deterministic rules in your browser (roast · sound-off check · hard gates), every line is 3-beat (roast → evidence → fix), and a production build can swap in Amazon Bedrock behind the same runRoastAnalysis() interface.</p>
     </div>
   </footer>
 
