@@ -1,6 +1,8 @@
 # AWS Agent Toolkit — `aws-amplify` skill install & deployment proof (RoastPanel)
 
-Last updated: 2026-12-23 23:24 KST · Repository commit before this document: `999e53a1f4829b36c0dcf89a7a6586dc6e5fbfce`
+Last updated: 2026-12-24 14:30 KST · Repository commit before this document: `df58246324ef829c084aa232f6258dfc198aab01`
+
+> §6 was added on 2026-12-24 (real `aws amplifygen3` read-only run in AWS CloudShell). §2–§5 keep their 2026-12-23 wording as the record of that day; the live v0.3 + Bedrock state is in `README.md`.
 
 The AWS **Amplify Your Ideas** Competition requires:
 
@@ -113,6 +115,12 @@ path, after AWS CLI credentials are available in `ap-southeast-2` and after the 
 (§5). Paste that terminal output into §6 of this file with its timestamp. Until then, video and article narration
 must not claim that the app was deployed with `aws amplifygen3`.
 
+**2026-12-24 update:** the read-only CloudShell `aws amplifygen3` run is now recorded in §6 (`app list`, `app get`,
+`deployment list`). It proves the CLI works in this account and reads back the live app, both environments and the
+deployment history. The deployments themselves were still created in the console (ZIP upload), so narration should
+say the app is deployed on AWS Amplify and its state was verified with the `aws amplifygen3` CLI — not that it was
+deployed with `aws amplifygen3`.
+
 ---
 
 ## 4. Amazon Bedrock (Nova Micro) — status: quota request pending
@@ -201,13 +209,101 @@ Append to §6 of this file: date/time, the commands run, the deployment ID, the 
 
 ---
 
-## 6. CLI re-deploy log (to be filled after the run)
+## 6. `aws amplifygen3` CLI log — AWS CloudShell, read-only (2026-12-24)
 
-_Not yet executed — no AWS CLI credentials in this environment (see §2.1)._
+**Run:** 2026-12-24 14:24–14:25 KST (05:24 UTC) · AWS CloudShell in the AWS Management Console (`https://…ap-southeast-2.console.aws.amazon.com/cloudshell/home/?region=ap-southeast-2`), terminal tab `ap-southeast-2` (Sydney).
+**Credentials:** CloudShell's own temporary session (`assumed-role/AccountFullAccessRole`) — **no IAM access key was created** and no credential value (access key, secret, session token) was recorded.
+**Scope:** read-only (`--help`, `app list`, `app get`, `deployment list`). The `preview` deployment `qeotdy55fo` and `production` deployment `jiqflz0q7o` were created in the Amplify Gen 3 console by ZIP upload (see §2 / README), **not** by `aws amplifygen3 deploy`.
+
+Screenshot (workspace, not committed): `downloads/roastpanel_cloudshell_cli_proof_2026-12-24.png`
 
 ```text
-(pending)
+~ $ date -u
+Thu Dec 24 05:24:19 AM UTC 2026
+~ $ aws --version
+aws-cli/2.44.4 Python/3.14.10 Linux/6.1.193-244.421.amzn2023.x86_64 exec-env/CloudShell exe/x86_64.amzn.2023
+~ $ aws sts get-caller-identity --query Account --output text
+255330795292
+~ $ aws amplifygen3 app list
+NAME             UPDATED AT
+roastpanel       2026-12-23 12:40 UTC
+seoul-plancheck  2026-12-22 05:30 UTC
+~ $ aws amplifygen3 app get -a roastpanel
+App overview
+  App name: roastpanel
+  ARN:      arn:aws:amplifygen3:ap-southeast-2:255330795292:app/roastpanel
+  CreatedAt: 2026-12-23 12:40 UTC
+  UpdatedAt: 2026-12-23 12:40 UTC
+
+Security
+  Firewall: Secured by default
+
+Environments
+  NAME        TYPE        URL
+  preview     PREVIEW     https://preview-4tbc--roastpanel.amplify.app
+  production  PRODUCTION  https://roastpanel.amplify.app
+~ $ aws amplifygen3 deployment list -a roastpanel
+DEPLOYMENT ID       ENVIRONMENT  STATUS     CREATED AT           URL
+qeotdy55fo (ACTIVE) preview      SUCCEEDED  2026-12-24 05:17 UTC  https://qeotdy55fo--roastpanel.amplify.app
+jiqflz0q7o (ACTIVE) production   SUCCEEDED  2026-12-24 05:13 UTC  https://jiqflz0q7o--roastpanel.amplify.app
+wrwy7nm2sq          production   SUCCEEDED  2026-12-24 04:16 UTC  https://wrwy7nm2sq--roastpanel.amplify.app
+z5rv01vzcy          preview      SUCCEEDED  2026-12-24 04:04 UTC  https://z5rv01vzcy--roastpanel.amplify.app
+rf1drvspum          preview      SUCCEEDED  2026-12-24 03:58 UTC  https://rf1drvspum--roastpanel.amplify.app
+af4h0j6389          production   SUCCEEDED  2026-12-23 12:40 UTC  https://af4h0j6389--roastpanel.amplify.app
 ```
+
+`aws sts get-caller-identity` (full call, session suffix masked — the CloudShell role session id is not a credential):
+
+```json
+{
+  "UserId":  "AROA…:<session suffix masked>",
+  "Account": "255330795292",
+  "Arn":     "arn:aws:sts::255330795292:assumed-role/AccountFullAccessRole/<session suffix masked>"
+}
+```
+
+`aws amplifygen3 --help` (pager output, excerpt) — the CLI is present in CloudShell and lists its command groups:
+
+```text
+AMPLIFYGEN3()
+NAME
+  amplifygen3 -
+DESCRIPTION
+  Build, deploy, and manage web apps on Amplify.
+  To get started, run aws amplifygen3 create in your app directory. It
+  creates the app and its IAM roles, and writes an amplify.jsonc file
+  with the app settings. Then run aws amplifygen3 deploy to deploy the
+  app, by default the app gets deployed to the preview environment.
+AVAILABLE COMMANDS
+  o access-control - Manage app access control and identity-provider config.
+  o app - Manage the cloud app itself (get, list, edit, delete).
+  o backend - Work with a cloud environment's backend (keys, seed).
+  o branch - Inspect and delete an environment's backend branches.
+  o cache - Purge or revalidate the app CDN cache.
+  o create - Create the cloud app and its amplify.jsonc (cloud, needs credentials).
+  o db - Query, inspect and connect to a cloud backend database.
+  o deploy - Deploy the app frontend and/or backend to the cloud.
+  o deployment - Inspect and control cloud deployments.
+  o domain - Manage custom domains for the app.
+  o env - Manage app environments.
+  o integration - Manage backend integrations (S3, DSQL, Bedrock, custom).
+  o local - Run and manage the app on a local dev stack, offline, no credentials (init, run, migrations).
+  o logs - Fetch cloud app and deployment logs.
+  o logs-config - Manage logs configuration.
+  o migration - List applied vs. pending cloud backend migrations.
+  o network - Manage private network connectivity for the backend.
+  o rollback - Roll back a cloud deployment to a previous version.
+  o telemetry - Turn anonymous usage data collection on or off.
+  o templates - Scaffold and validate auth email templates (local files, no credentials).
+  o var - Manage environment variables for the app.
+```
+
+**What this run establishes (and what it does not):**
+
+| Established | Not established |
+| --- | --- |
+| The Agent Toolkit's `aws amplifygen3` CLI is available in the AWS account's CloudShell and authenticates against `ap-southeast-2` | That the app was deployed *by* `aws amplifygen3 deploy` — both current deployments were console ZIP uploads |
+| It reads back the live app (`roastpanel`), both environments (`production`, `preview`), and the deployment history including `qeotdy55fo` (preview, ACTIVE) and `jiqflz0q7o` (production, ACTIVE) | Any write action (`deploy`, `env`, `var`, `integration`) — none was run |
 
 ---
 
