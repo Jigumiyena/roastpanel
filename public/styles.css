@@ -786,3 +786,12 @@ button { cursor: pointer; }
   .gates-list { grid-template-columns: minmax(0, 1fr); }
   .quiet-head-right { width: 100%; }
 }
+
+/* ---------------- v0.3 preview: wording source badge (Local engine / Bedrock) ---------------- */
+.source-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 650; color: var(--text-2);
+  background: var(--panel-2); border: 1px dashed var(--border-strong);
+  padding: 4px 10px; border-radius: 999px;
+}
+.source-chip.source-bedrock { border-style: solid; border-color: var(--brand-border); background: var(--brand-soft); color: var(--text); }

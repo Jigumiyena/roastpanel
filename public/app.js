@@ -249,6 +249,12 @@
     renderCompare();
     updateBaselineUI();
 
+    /* preview: ask /api/roast for Bedrock wording; keep the local engine result until (and
+     * unless) a validated reply arrives. Any error / 429 / timeout → stay on the local result. */
+    $('roast-results').setAttribute('data-wording-source', 'local');
+    setSourceBadge('source-badge', 'local');
+    requestRoastWording(result);
+
     if (!opts.quiet) setStatus(t('status.ran'));
   }
 
@@ -909,8 +915,11 @@
     $('fp-results').setAttribute('data-fp-spice', String(res.spice));
     $('fp-results').setAttribute('data-fp-beep', res.beep ? 'on' : 'off');
     $('fp-results').setAttribute('data-beat-missing', String(countFineBeatProblems(res)));
+    $('fp-results').setAttribute('data-wording-source', 'local');
     $('fp-run-label').textContent = t('fine.rerun');
     renderFine();
+    setSourceBadge('fp-source-badge', 'local');
+    requestFineWording(res, text);
     if (!opts.quiet) setFpStatus(t('status.fineRan', { n: res.flags.length }));
   }
 
@@ -995,6 +1004,131 @@
 
       flagsBox.appendChild(card);
     });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * preview — Bedrock wording via /api/roast & /api/fineprint.
+   * The deterministic engine result is rendered first and stays as the fallback:
+   * only a 2xx { ok:true, source:'bedrock', result } reply replaces the wording.
+   * Opened over file:// (or if fetch is unavailable) no request is made at all.
+   * ------------------------------------------------------------------ */
+  var AI_CACHE_KEY = 'roastpanel.ai.preview.v1';
+  var AI_TTL_MS = 6 * 60 * 60 * 1000;
+  var aiRoastSeq = 0;
+  var aiFineSeq = 0;
+
+  function aiEnabled() {
+    return typeof fetch === 'function' && typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:');
+  }
+
+  function shortModel(id) {
+    return String(id || '').replace(/^[a-z]+\./, '').replace(/:0$/, '');
+  }
+
+  function setSourceBadge(id, source, model) {
+    var badge = $(id);
+    if (!badge) return;
+    var key = source === 'bedrock' ? 'source.bedrock' : 'source.local';
+    badge.textContent = t(key) + (source === 'bedrock' && model ? ' · ' + shortModel(model) : '');
+    badge.title = t('source.hint') + (model ? ' (' + model + ')' : '');
+    badge.classList.toggle('source-bedrock', source === 'bedrock');
+  }
+
+  function aiCacheGet(key) {
+    try {
+      if (!window.localStorage) return null;
+      var raw = window.localStorage.getItem(AI_CACHE_KEY);
+      if (!raw) return null;
+      var box = JSON.parse(raw);
+      var hit = box[key];
+      if (!hit || !hit.value || hit.expires < Date.now()) return null;
+      return hit.value;
+    } catch (e) { return null; }
+  }
+
+  function aiCacheSet(key, value) {
+    try {
+      if (!window.localStorage) return;
+      var raw = window.localStorage.getItem(AI_CACHE_KEY);
+      var box = raw ? JSON.parse(raw) : {};
+      var now = Date.now();
+      Object.keys(box).forEach(function (k) { if (!box[k].value || box[k].expires < now) delete box[k]; });
+      box[key] = { value: value, expires: now + AI_TTL_MS };
+      var keys = Object.keys(box);
+      if (keys.length > 30) delete box[keys[0]];
+      window.localStorage.setItem(AI_CACHE_KEY, JSON.stringify(box));
+    } catch (e) { /* storage unavailable — no cache */ }
+  }
+
+  function fnv(text) {
+    var h = 2166136261;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16);
+  }
+
+  function requestRoastWording(result) {
+    if (!aiEnabled()) return;
+    var seq = ++aiRoastSeq;
+    var cacheKey = ['roast', result.inputHash, result.lang, result.spice, result.beep ? 1 : 0, result.regional ? 1 : 0].join('|');
+    var apply = function (data) {
+      if (!data || data.ok !== true || data.source !== 'bedrock' || !data.result) return;
+      if (seq !== aiRoastSeq || !state.lastResult) return;
+      if (state.lastResult.input !== data.result.input) return;
+      if (state.lastResult.lang !== result.lang || state.lastResult.spice !== result.spice ||
+          state.lastResult.beep !== result.beep || state.lastResult.regional !== result.regional) return;
+      state.lastResult = data.result;
+      renderSummary();
+      renderFunnel();
+      renderDims();
+      renderQuiet();
+      renderGates();
+      renderTruths();
+      renderFixes();
+      renderPersonas();
+      renderCompare();
+      $('roast-results').setAttribute('data-wording-source', 'bedrock');
+      setSourceBadge('source-badge', 'bedrock', data.model);
+    };
+    var cached = aiCacheGet(cacheKey);
+    if (cached) { apply(cached); return; }
+    var payload = { text: result.input, lang: result.lang, spice: result.spice, beep: result.beep, regional: result.regional };
+    try {
+      fetch('/api/roast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) { return res && res.ok ? res.json() : null; })
+        .then(function (data) { if (data) { aiCacheSet(cacheKey, data); apply(data); } })
+        .catch(function () { /* keep local engine result */ });
+    } catch (e) { /* keep local engine result */ }
+  }
+
+  function requestFineWording(result, text) {
+    if (!aiEnabled()) return;
+    var seq = ++aiFineSeq;
+    var cacheKey = ['fp', fnv(text), result.lang, result.spice, result.beep ? 1 : 0, result.regional ? 1 : 0, result.usesAI ? 1 : 0].join('|');
+    var apply = function (data) {
+      if (!data || data.ok !== true || data.source !== 'bedrock' || !data.result) return;
+      if (seq !== aiFineSeq || !state.fineResult) return;
+      state.fineResult = data.result;
+      renderFine();
+      $('fp-results').setAttribute('data-wording-source', 'bedrock');
+      setSourceBadge('fp-source-badge', 'bedrock', data.model);
+    };
+    var cached = aiCacheGet(cacheKey);
+    if (cached) { apply(cached); return; }
+    var payload = { text: text, lang: result.lang, spice: result.spice, beep: result.beep, regional: result.regional, usesAI: !!result.usesAI };
+    try {
+      fetch('/api/fineprint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) { return res && res.ok ? res.json() : null; })
+        .then(function (data) { if (data) { aiCacheSet(cacheKey, data); apply(data); } })
+        .catch(function () { /* keep local engine result */ });
+    } catch (e) { /* keep local engine result */ }
   }
 
   /* ------------------------------------------------------------------ *

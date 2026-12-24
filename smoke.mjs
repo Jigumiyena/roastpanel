@@ -34,6 +34,18 @@ const AXE_PATH = process.env.AXE_PATH ? path.resolve(process.env.AXE_PATH) : pat
 const PORT = 8147;
 const URL = `http://127.0.0.1:${PORT}/`;
 
+/* preview branch layout: static UI in public/, deterministic engine in src/engine/ (shared with
+ * the API routes). scripts/sync-engine.mjs copies src/engine/*.js -> public/ for the browser. */
+const WEB_ROOT = path.join(__dirname, 'public');
+const ENGINE_DIR = path.join(__dirname, 'src', 'engine');
+for (const f of ['copy.js', 'personas.js', 'engine.js']) {
+  const dst = path.join(WEB_ROOT, f);
+  if (!fs.existsSync(dst)) fs.copyFileSync(path.join(ENGINE_DIR, f), dst);
+}
+await import(pathToFileURL(path.join(ENGINE_DIR, 'copy.js')).href);
+await import(pathToFileURL(path.join(ENGINE_DIR, 'personas.js')).href);
+await import(pathToFileURL(path.join(ENGINE_DIR, 'engine.js')).href);
+
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const results = { pass: 0, fail: 0, failures: [], notes: {}, axe: [] };
@@ -58,9 +70,9 @@ const MILD_RE = /\b(damn(?:ed)?|hell|crap|piss|ass)\b/i;
  * ------------------------------------------------------------------ */
 function staticChecks() {
   console.log('\n== STATIC CHECKS ==');
-  const files = ['index.html', 'styles.css', 'copy.js', 'personas.js', 'engine.js', 'app.js'];
+  const files = ['public/index.html', 'public/styles.css', 'src/engine/copy.js', 'src/engine/personas.js', 'src/engine/engine.js', 'public/app.js'];
   for (const f of files) ok(fs.existsSync(path.join(__dirname, f)), 'file exists: ' + f);
-  const jsFiles = ['copy.js', 'personas.js', 'engine.js', 'app.js'];
+  const jsFiles = ['src/engine/copy.js', 'src/engine/personas.js', 'src/engine/engine.js', 'public/app.js'];
   for (const f of jsFiles) {
     const src = fs.readFileSync(path.join(__dirname, f), 'utf8');
     ok(src.indexOf('.innerHTML') === -1, 'no .innerHTML in ' + f);
@@ -68,8 +80,8 @@ function staticChecks() {
     ok(src.indexOf('document.write') === -1, 'no document.write in ' + f);
     ok(!/\beval\s*\(/.test(src) && !/new Function\s*\(/.test(src), 'no eval/new Function in ' + f);
   }
-  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'public', 'styles.css'), 'utf8');
   ok(html.indexOf('http://') === -1 && html.indexOf('https://') === -1, 'no external URL in index.html');
   ok(css.indexOf('http://') === -1 && css.indexOf('https://') === -1, 'no external URL in styles.css');
   ok(css.indexOf('@import') === -1, 'no @import in styles.css');
@@ -81,11 +93,9 @@ function staticChecks() {
   has(html, 'data-i18n="gates.title"', 'hard gates section in HTML');
   has(html, 'id="quiet-checks"', 'quiet checks container in HTML');
   has(html, 'id="gates-list"', 'gates list container in HTML');
+  has(html, 'id="source-badge"', 'preview: wording source badge in HTML');
+  has(html, 'id="fp-source-badge"', 'preview: FinePrint wording source badge in HTML');
 
-  const req = createRequire(import.meta.url);
-  req(path.join(__dirname, 'copy.js'));
-  req(path.join(__dirname, 'personas.js'));
-  req(path.join(__dirname, 'engine.js'));
   const E = globalThis.RoastEngine;
   const C = globalThis.RoastCopy;
   const list = globalThis.RoastPersonas.list;
@@ -496,7 +506,10 @@ async function functionalFlow(browser) {
   const errors = [];
   const requests = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // preview: without the SSR API (static http.server) the client's POST /api/roast|fineprint returns
+  // 501 and Chromium logs a resource-load console error. That request is the expected fallback probe.
+  const isApiProbe = (m) => /\/api\/(roast|fineprint)\/?$/.test((m.location && m.location().url) || '');
+  page.on('console', m => { if (m.type() === 'error' && !isApiProbe(m)) errors.push('console: ' + m.text()); });
   page.on('request', r => requests.push(r.url()));
 
   await page.goto(URL, { waitUntil: 'load' });
@@ -553,6 +566,13 @@ async function functionalFlow(browser) {
   ok(!/\b(damn|hell)\b/i.test(t1), 'Lv.3 BEEP ON hides raw EN mild profanity', t1.slice(0, 200));
   const funnel1 = await text(page, '#funnel-list');
   results.notes.funnel_en_bloated_v1 = funnel1.replace(/\s+/g, ' ');
+
+  console.log('- preview: wording source badge (local engine; /api/roast is not served by http.server)');
+  eq(await attr(page, '#roast-results', 'data-wording-source'), 'local', 'preview: data-wording-source = local');
+  has(await text(page, '#source-badge'), 'Local engine', 'preview: source badge shows Local engine');
+  await page.waitForTimeout(150);
+  eq(await attr(page, '#roast-results', 'data-wording-source'), 'local', 'preview: stays on local engine when /api/roast is unavailable');
+  ok(requests.some(u => u.indexOf('/api/roast') >= 0), 'preview: client attempted POST /api/roast');
 
   console.log('- v0.3 sound-off check & hard gates (EN bloated v1, Lv.3)');
   eq(await attr(page, '#roast-results', 'data-quiet-verdict'), 'fail', 'bloated v1 quiet verdict = fail');
@@ -833,6 +853,8 @@ async function functionalFlow(browser) {
   has(await text(page, '#fp-counts'), 'HIGH', 'severity counts shown');
   eq(await attr(page, '#fp-results', 'data-fp-spice'), '4', 'fineprint uses current spice Lv.4');
   eq(await attr(page, '#fp-results', 'data-beat-missing'), '0', 'fineprint data-beat-missing = 0');
+  eq(await attr(page, '#fp-results', 'data-wording-source'), 'local', 'preview: FinePrint wording source = local without API');
+  has(await text(page, '#fp-source-badge'), 'Local engine', 'preview: FinePrint source badge shows Local engine');
   await beatAudit(page, '#fp-flags .fp-flag', 'fineprint ToS flag cards');
   has(fpTosText.toLowerCase(), 'before', 'fineprint flag shows Before');
   has(fpTosText.toLowerCase(), 'after', 'fineprint flag shows After');
@@ -885,7 +907,10 @@ async function mobileFlow(browser) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // preview: without the SSR API (static http.server) the client's POST /api/roast|fineprint returns
+  // 501 and Chromium logs a resource-load console error. That request is the expected fallback probe.
+  const isApiProbe = (m) => /\/api\/(roast|fineprint)\/?$/.test((m.location && m.location().url) || '');
+  page.on('console', m => { if (m.type() === 'error' && !isApiProbe(m)) errors.push('console: ' + m.text()); });
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(120);
   await noOverflow(page, 'mobile 390 initial');
@@ -939,7 +964,10 @@ async function standaloneFlow(browser) {
   const errors = [];
   const requests = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // preview: without the SSR API (static http.server) the client's POST /api/roast|fineprint returns
+  // 501 and Chromium logs a resource-load console error. That request is the expected fallback probe.
+  const isApiProbe = (m) => /\/api\/(roast|fineprint)\/?$/.test((m.location && m.location().url) || '');
+  page.on('console', m => { if (m.type() === 'error' && !isApiProbe(m)) errors.push('console: ' + m.text()); });
   page.on('request', r => requests.push(r.url()));
   await page.goto(pathToFileURL(STANDALONE).href, { waitUntil: 'load' });
   await page.waitForTimeout(150);
@@ -1084,7 +1112,7 @@ async function main() {
 
   console.log('\nstarting http server on', URL);
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], {
-    cwd: __dirname, stdio: 'ignore'
+    cwd: WEB_ROOT, stdio: 'ignore'
   });
   let up = false;
   for (let i = 0; i < 50; i++) {

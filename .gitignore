@@ -21,3 +21,10 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Preview branch (Astro SSR + Bedrock) — generated / local build artifacts
+.astro/
+# public/{copy,personas,engine}.js are generated from src/engine/ by scripts/sync-engine.mjs
+public/copy.js
+public/personas.js
+public/engine.js
