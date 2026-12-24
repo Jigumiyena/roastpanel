@@ -1,4 +1,4 @@
-/* RoastPanel preview — src/server/config.js
+/* RoastPanel — src/server/config.js
  * Server configuration is env-driven. No secret ever lives in code:
  *   - BEDROCK_REGION / BEDROCK_MODEL_ID are injected by the Amplify Gen 3 Bedrock integration
  *     (`aws amplifygen3 integration connect bedrock --name apac-nova-micro --app roastpanel
@@ -14,7 +14,10 @@ export function readConfig(env = process.env) {
   };
   const temp = Number(env.BEDROCK_TEMPERATURE);
   return {
-    version: '0.3.0-preview',
+    // Deployment-agnostic identity: the same build serves production and preview.
+    // APP_ENV / APP_VERSION are optional overrides; the defaults describe the live build.
+    version: env.APP_VERSION || '0.3.0',
+    mode: env.APP_ENV || 'production',
     bedrockRegion: env.BEDROCK_REGION || '',
     // BEDROCK_MODEL_ID is set when the integration pins a model (--arn); AI_MODEL_ID is the manual fallback.
     bedrockModelId: env.BEDROCK_MODEL_ID || env.AI_MODEL_ID || '',
@@ -29,7 +32,7 @@ export function readConfig(env = process.env) {
     timeoutMs: num(env.BEDROCK_TIMEOUT_MS, 12000),
     maxOutputTokens: num(env.BEDROCK_MAX_OUTPUT_TOKENS, 900),
     temperature: Number.isFinite(temp) ? temp : 0.8,
-    ipSalt: env.IP_HASH_SALT || 'roastpanel-preview-salt',
+    ipSalt: env.IP_HASH_SALT || 'roastpanel-ip-salt',
     maxRoastChars: 2000,
     maxFinePrintChars: 4000
   };

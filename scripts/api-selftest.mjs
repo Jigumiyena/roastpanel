@@ -42,7 +42,8 @@ const now = () => clock.t;
 
 function baseCfg(over = {}) {
   return Object.assign({
-    version: '0.3.0-preview-test',
+    version: '0.3.0-test',
+    mode: 'production',
     bedrockRegion: 'ap-southeast-2',
     bedrockModelId: 'apac.amazon.nova-micro-v1:0',
     perIpHits: 12, perIpWindowMs: 600000,
@@ -301,6 +302,10 @@ console.log('\n== PART A4: prompt + config ==');
   eq(cfg.globalRpm, 30, 'default global rpm 30');
   eq(cfg.timeoutMs, 12000, 'default timeout 12s');
   eq(cfg.maxOutputTokens, 900, 'default maxOutputTokens 900');
+  eq(cfg.version, '0.3.0', 'default version 0.3.0');
+  eq(cfg.mode, 'production', 'default mode production');
+  eq(readConfig({ APP_ENV: 'preview', APP_VERSION: '0.3.0-rc' }).mode, 'preview', 'APP_ENV override');
+  eq(readConfig({ APP_ENV: 'preview', APP_VERSION: '0.3.0-rc' }).version, '0.3.0-rc', 'APP_VERSION override');
   eq(cfg.bedrockRegion, '', 'no hardcoded region when env missing');
   eq(cfg.bedrockModelId, '', 'no hardcoded model when env missing');
   const cfg2 = readConfig({ BEDROCK_REGION: 'ap-southeast-2', BEDROCK_MODEL_ID: 'apac.amazon.nova-micro-v1:0', AI_MODEL_ID: 'other' });
@@ -361,7 +366,8 @@ if (!fs.existsSync(bundle)) {
     try {
       const h = await (await fetch(base + '/api/health')).json();
       eq(h.ok, true, 'e2e health ok');
-      eq(h.mode, 'preview', 'e2e health mode preview');
+      eq(h.mode, 'production', 'e2e health mode production (default)');
+      eq(h.version, '0.3.0', 'e2e health version 0.3.0');
       eq(h.engine, '0.3.0', 'e2e health engine 0.3.0');
       eq(h.bedrock, 'not_configured', 'e2e health bedrock not_configured without env');
       eq(h.limits.dailyCap, 400, 'e2e health daily cap 400');

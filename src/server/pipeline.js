@@ -232,7 +232,7 @@ export function createService(options = {}) {
     return respond(200, {
       ok: true,
       app: 'roastpanel',
-      mode: 'preview',
+      mode: cfg.mode || 'production',
       version: cfg.version,
       engine: engineVersion,
       bedrock: configured ? 'ready' : 'not_configured',

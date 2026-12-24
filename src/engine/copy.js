@@ -183,7 +183,6 @@
       'fine.tosLoaded': 'ToS preset loaded — hit Check.',
       'fine.captionLoaded': 'Caption preset loaded (AI use ticked) — hit Check.',
 
-      'footer.note': 'Local prototype · zero network calls · deterministic rule engine · Simulated AI Panel (not real human feedback) · Not legal advice.',
       'footer.disclaimer': 'RoastPanel v0.1 is a local demo: it replies instantly from rules in your browser, and a production build could swap in Amazon Bedrock behind the same runRoastAnalysis() interface.',
       'noscript': 'RoastPanel needs JavaScript enabled to roast your idea.'
     },
@@ -1700,8 +1699,7 @@
     'persona.sub': '100 simulated reviewers — each one roasts, quotes your line, and says what to change.',
     'fine.suggestion': 'Rewrite',
     'fine.noSpice': 'FinePrint uses the same Spice level and BEEP switch as the roast tab.',
-    'footer.disclaimer': 'RoastPanel v0.2 is a local demo: every number comes from deterministic rules in your browser, every line is 3-beat (roast → evidence → fix), and a production build can swap in Amazon Bedrock behind the same runRoastAnalysis() interface.',
-    'footer.note': 'Local prototype · zero network calls · deterministic rule engine · Simulated AI Panel (not real human feedback) · Not legal advice.'
+    'footer.disclaimer': 'RoastPanel v0.2 is a local demo: every number comes from deterministic rules in your browser, every line is 3-beat (roast → evidence → fix), and a production build can swap in Amazon Bedrock behind the same runRoastAnalysis() interface.'
   });
   Object.assign(ui.ko, {
     'brand.version': 'v0.2 · 로컬 프로토타입',
@@ -2746,24 +2744,24 @@
     }
   };
 
-  /* ---- v0.3 preview — wording source badge (local engine vs Bedrock) ---- */
+  /* ---- v0.3 — wording source badge (local engine vs Bedrock) ---- */
   Object.assign(ui.en, {
-    'brand.version': 'v0.3 · preview · Bedrock',
+    'brand.version': 'v0.3 · Bedrock',
     'source.local': 'Local engine',
     'source.bedrock': 'Bedrock wording',
     'source.fallback': 'fallback',
     'source.hint': 'Wording source — scores, verdicts, evidence quotes, quietCheck and hard gates always come from the deterministic engine.',
-    'footer.note': 'Preview · Bedrock (Nova Micro) rewrites the roast wording only · deterministic engine owns scores, quotes, quietCheck & hard gates · Simulated AI Panel (not real human feedback) · Not legal advice.',
-    'footer.disclaimer': 'RoastPanel v0.3 preview — Amazon Bedrock (Nova Micro) rewrites the roast wording only; every score, verdict, quote, quietCheck result and hard gate comes from the deterministic engine in Node/browser, and if Bedrock is slow, rate-limited or capped the browser keeps its local engine result.'
+    'footer.note': 'Bedrock (Nova Micro) rewrites the roast wording only · deterministic engine owns scores, quotes, quietCheck & hard gates · Simulated AI Panel (not real human feedback) · Not legal advice.',
+    'footer.disclaimer': 'RoastPanel v0.3 — Amazon Bedrock (Nova Micro) rewrites the roast wording only; every score, verdict, quote, quietCheck result and hard gate comes from the deterministic engine in Node/browser, and if Bedrock is slow, rate-limited or capped the browser keeps its local engine result.'
   });
   Object.assign(ui.ko, {
-    'brand.version': 'v0.3 · preview · Bedrock',
+    'brand.version': 'v0.3 · Bedrock',
     'source.local': '로컬 엔진',
     'source.bedrock': 'Bedrock 문장',
     'source.fallback': '폴백(fallback)',
     'source.hint': '문장 출처 — 점수·판정·근거 인용·무음 시사·하드 게이트는 항상 결정적 엔진이 정합니다.',
-    'footer.note': '미리보기 · Bedrock(Nova Micro)은 로스트 문장만 다시 씁니다 · 점수·인용·무음 시사·하드 게이트는 결정적 엔진 소유 · 시뮬레이션 AI 패널(실제 사람 피드백 아님) · 법률 자문 아님',
-    'footer.disclaimer': 'RoastPanel v0.3 미리보기 — Amazon Bedrock(Nova Micro)은 로스트 문장만 다시 쓰고, 점수·판정·인용·무음 시사·하드 게이트는 Node/브라우저의 결정적 엔진이 정합니다. Bedrock이 느리거나 레이트리밋·일일 상한에 걸리면 브라우저는 로컬 엔진 결과를 그대로 유지합니다.'
+    'footer.note': 'Bedrock(Nova Micro)은 로스트 문장만 다시 씁니다 · 점수·인용·무음 시사·하드 게이트는 결정적 엔진 소유 · 시뮬레이션 AI 패널(실제 사람 피드백 아님) · 법률 자문 아님',
+    'footer.disclaimer': 'RoastPanel v0.3 — Amazon Bedrock(Nova Micro)은 로스트 문장만 다시 쓰고, 점수·판정·인용·무음 시사·하드 게이트는 Node/브라우저의 결정적 엔진이 정합니다. Bedrock이 느리거나 레이트리밋·일일 상한에 걸리면 브라우저는 로컬 엔진 결과를 그대로 유지합니다.'
   });
 
   global.RoastCopy = {

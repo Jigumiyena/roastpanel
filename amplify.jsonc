@@ -1,7 +1,7 @@
 {
-  // RoastPanel preview — AWS Amplify Gen 3 (app "roastpanel", af4h0j6389, ap-southeast-2).
-  // Deploy ONLY to the preview environment: `aws amplifygen3 deploy` (default = preview).
-  // Production (`-e production`) is a separate, explicitly approved step.
+  // RoastPanel — AWS Amplify Gen 3 (app "roastpanel", af4h0j6389, ap-southeast-2).
+  // The same build is deployed to the production and preview environments.
+  // `aws amplifygen3 deploy` defaults to preview; production uses `-e production`.
   "name": "roastpanel",
   "deploy": {
     "install": "npm ci",

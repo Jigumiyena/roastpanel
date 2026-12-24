@@ -1,4 +1,4 @@
-// RoastPanel preview — Astro 5 SSR on AWS Amplify Gen 3.
+// RoastPanel v0.3 — Astro 5 SSR on AWS Amplify Gen 3.
 // The static UI (index.html + classic scripts) lives in public/ and is served as-is;
 // only the API routes under src/pages/api/* are rendered on demand (prerender = false).
 import { defineConfig } from 'astro/config';

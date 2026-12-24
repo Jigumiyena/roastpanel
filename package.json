@@ -1,9 +1,9 @@
 {
   "name": "roastpanel",
-  "version": "0.3.0-preview",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "RoastPanel preview — Astro 5 SSR + Amazon Bedrock (Nova Micro) wording over the deterministic engine; browser falls back to the local engine.",
+  "description": "RoastPanel v0.3 — Astro 5 SSR + Amazon Bedrock (Nova Micro) wording over the deterministic engine; browser falls back to the local engine.",
   "scripts": {
     "sync": "node scripts/sync-engine.mjs",
     "dev": "node scripts/sync-engine.mjs && astro dev",
