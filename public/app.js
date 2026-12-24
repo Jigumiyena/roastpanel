@@ -1029,10 +1029,17 @@
   function setSourceBadge(id, source, model) {
     var badge = $(id);
     if (!badge) return;
-    var key = source === 'bedrock' ? 'source.bedrock' : 'source.local';
-    badge.textContent = t(key) + (source === 'bedrock' && model ? ' · ' + shortModel(model) : '');
+    var isBedrock = source === 'bedrock';
+    var isFallback = source === 'fallback';
+    var key = isBedrock ? 'source.bedrock' : 'source.local';
+    var label = t(key);
+    if (isBedrock && model) label += ' · ' + shortModel(model);
+    if (isFallback) label += ' · ' + t('source.fallback');
+    badge.textContent = label;
     badge.title = t('source.hint') + (model ? ' (' + model + ')' : '');
-    badge.classList.toggle('source-bedrock', source === 'bedrock');
+    badge.classList.toggle('source-bedrock', isBedrock);
+    badge.classList.toggle('source-fallback', isFallback);
+    badge.setAttribute('data-wording-state', source || 'local');
   }
 
   function aiCacheGet(key) {
@@ -1091,6 +1098,14 @@
       $('roast-results').setAttribute('data-wording-source', 'bedrock');
       setSourceBadge('source-badge', 'bedrock', data.model);
     };
+    /* Any non-2xx reply, invalid body, timeout or network error keeps the local engine
+     * wording and marks the badge as the fallback (never claims Bedrock when it did not answer). */
+    var markFallback = function () {
+      if (seq !== aiRoastSeq) return;
+      var box = $('roast-results');
+      if (!box || box.getAttribute('data-wording-source') === 'bedrock') return;
+      setSourceBadge('source-badge', 'fallback');
+    };
     var cached = aiCacheGet(cacheKey);
     if (cached) { apply(cached); return; }
     var payload = { text: result.input, lang: result.lang, spice: result.spice, beep: result.beep, regional: result.regional };
@@ -1100,9 +1115,14 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       }).then(function (res) { return res && res.ok ? res.json() : null; })
-        .then(function (data) { if (data) { aiCacheSet(cacheKey, data); apply(data); } })
-        .catch(function () { /* keep local engine result */ });
-    } catch (e) { /* keep local engine result */ }
+        .then(function (data) {
+          if (!data || data.ok !== true || data.source !== 'bedrock' || !data.result) { markFallback(); return; }
+          aiCacheSet(cacheKey, data);
+          apply(data);
+          if ($('roast-results').getAttribute('data-wording-source') !== 'bedrock') markFallback();
+        })
+        .catch(markFallback);
+    } catch (e) { markFallback(); }
   }
 
   function requestFineWording(result, text) {
@@ -1117,6 +1137,12 @@
       $('fp-results').setAttribute('data-wording-source', 'bedrock');
       setSourceBadge('fp-source-badge', 'bedrock', data.model);
     };
+    var markFallback = function () {
+      if (seq !== aiFineSeq) return;
+      var box = $('fp-results');
+      if (!box || box.getAttribute('data-wording-source') === 'bedrock') return;
+      setSourceBadge('fp-source-badge', 'fallback');
+    };
     var cached = aiCacheGet(cacheKey);
     if (cached) { apply(cached); return; }
     var payload = { text: text, lang: result.lang, spice: result.spice, beep: result.beep, regional: result.regional, usesAI: !!result.usesAI };
@@ -1126,9 +1152,14 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       }).then(function (res) { return res && res.ok ? res.json() : null; })
-        .then(function (data) { if (data) { aiCacheSet(cacheKey, data); apply(data); } })
-        .catch(function () { /* keep local engine result */ });
-    } catch (e) { /* keep local engine result */ }
+        .then(function (data) {
+          if (!data || data.ok !== true || data.source !== 'bedrock' || !data.result) { markFallback(); return; }
+          aiCacheSet(cacheKey, data);
+          apply(data);
+          if ($('fp-results').getAttribute('data-wording-source') !== 'bedrock') markFallback();
+        })
+        .catch(markFallback);
+    } catch (e) { markFallback(); }
   }
 
   /* ------------------------------------------------------------------ *
