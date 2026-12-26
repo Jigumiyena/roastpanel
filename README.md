@@ -20,6 +20,14 @@ rule engine in the browser and adds an Astro 5 SSR server on AWS Amplify Gen 3: 
 is slow, throttled or capped, the browser keeps its local engine result. v0.3 adds the
 **sound-off check** (`quietCheck`) and **hard gates** (`hardGates[]`) on top of the v0.2 panel.
 
+**Competition status (2026-12-26):** submitted to AWS *Amplify Your Ideas* on 2026-12-24 16:12 KST
+(deadline 2027-01-16 16:59 KST; judging 2027-01-16 – 2027-02-13). Demo video:
+https://youtu.be/E1x6KnEXgdE (2:44, public) · Builder Center article:
+https://builder.aws.com/content/3NuP9rv333dRZdCqcT2w8sVGtmN/everyone-has-100-friends-who-say-looks-great-i-built-the-one-that-tells-you-the-truth-and-the-fix ·
+category `#commercial-potential`. Both deployments were AWS Amplify console ZIP uploads; the
+`aws amplifygen3` CLI was run read-only in CloudShell ([Agent Toolkit proof](docs/agent-toolkit-proof.md) §6) —
+no CLI deploy is claimed.
+
 > **Production and preview environments:** both run the same build — Astro 5 SSR + Amazon Bedrock
 > (Nova Micro) wording — deployed to the `production` (`https://roastpanel.amplify.app`) and
 > `preview` environments of the Amplify Gen 3 app `roastpanel`, with the `apac-nova-micro`
@@ -28,7 +36,7 @@ is slow, throttled or capped, the browser keeps its local engine result. v0.3 ad
 > See [Astro 5 SSR + Bedrock](#astro-5-ssr--bedrock-production--preview).
 
 **Submission docs (AWS Amplify Your Ideas Competition):**
-- [Agent Toolkit proof](docs/agent-toolkit-proof.md) — live URL https://roastpanel.amplify.app (Amplify Gen 3 Basic, `$0`), installed `aws-amplify` skill (v3) evidence, CloudShell CLI check, Bedrock status
+- [Agent Toolkit proof](docs/agent-toolkit-proof.md) — installed `aws-amplify` skill (v3) evidence, skill guidance → files / commits (§3.1), read-only CloudShell `aws amplifygen3` CLI log (§6), current live state (§8)
 - [Submission checklist](docs/submission-checklist.md) — every official requirement with current status and evidence
 - [Demo video script (2:40, EN)](docs/demo-script-under-3min.md) — timed narration under the 3-minute limit
 
@@ -254,10 +262,10 @@ node build_standalone.mjs
 
 ---
 
-## Analyzer interface (the Bedrock-ready seam)
+## Analyzer interface (the engine seam)
 
-The v0.2 build ships the deterministic rule engine that the production server will call as its
-pre-pass. Both functions are pure and synchronous.
+The deterministic rule engine (`src/engine/engine.js`) runs as the server's pre-pass for the Bedrock
+layer and also in the browser as the fallback. Both functions are pure and synchronous.
 
 ```js
 const result = RoastEngine.runRoastAnalysis(inputText, {
@@ -420,9 +428,13 @@ Shipped in the live build:
   engine stays as the fallback so the page still works when Bedrock is throttled, timed out, or
   over the daily cap.
 
-Next milestones: an Agent Toolkit CLI (`aws amplifygen3`) run recorded in
-[docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) §6, the demo video, and the Builder
-Center article.
+Shipped and recorded since (2026-12-24): the read-only `aws amplifygen3` CLI run in AWS CloudShell →
+[docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) §6 (the deployments themselves were console ZIP
+uploads — no CLI deploy is claimed); the public demo video https://youtu.be/E1x6KnEXgdE (2:44); the Builder
+Center article; and the Builder Center competition project (submitted 2026-12-24 16:12 KST).
+
+Still open: AWS Budgets alerts ($1 / $5) are not created, and no real-user usability study has been run
+(every panel number is a simulation).
 
 Known limits: FinePrint Check is pattern-based (regex heuristics) and is not legal advice; no
 accounts, persistence, or image-card export yet.
@@ -443,6 +455,7 @@ accounts, persistence, or image-card export yet.
 | `smoke.mjs` | Headless Playwright + axe-core verification (1,971 checks) and screenshot capture |
 | `smoke_report.json` | Machine-readable result of the last smoke run |
 | `build_standalone.mjs` | Inlines CSS + JS into `dist/roastpanel-standalone.html` |
+| `docs/*.md` | [Agent Toolkit proof](docs/agent-toolkit-proof.md) (§1–§8) · [submission checklist](docs/submission-checklist.md) · [demo script](docs/demo-script-under-3min.md) |
 
 ---
 

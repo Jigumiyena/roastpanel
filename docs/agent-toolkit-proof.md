@@ -1,8 +1,12 @@
 # AWS Agent Toolkit — `aws-amplify` skill install & deployment proof (RoastPanel)
 
-Last updated: 2026-12-24 14:30 KST · Repository commit before this document: `df58246324ef829c084aa232f6258dfc198aab01`
+Last updated: 2026-12-26 KST · Base commit: `bee7b8503f0ce18d14df8f14ea36594bd833d35d` · This update changes documentation only (`README.md`, `docs/agent-toolkit-proof.md`, `docs/submission-checklist.md`) — no app code, no redeploy.
 
-> §6 was added on 2026-12-24 (real `aws amplifygen3` read-only run in AWS CloudShell). §2–§5 keep their 2026-12-23 wording as the record of that day; the live v0.3 + Bedrock state is in `README.md`.
+> **Current status (2026-12-26 KST)**
+> - **Installed:** `aws-amplify` skill v3 via the AWS Agent Toolkit on 2026-12-22 14:23 KST (§1).
+> - **Used to build:** the skill's reference documents were read on 2026-12-23 23:22–23:24 KST (Amplify Gen 3 deployment plan, §5) and again on 2026-12-24 just before the Astro 5 SSR + Amazon Bedrock server was written. The specific guidance applied is traced to implementation files and commits in **§3.1** (server build: commit `a612175`, 2026-12-24 11:38 KST; the commit serving production today: `df58246`).
+> - **Deployed:** both deployments (`production`, `preview`) were made in the AWS Amplify Gen 3 console by ZIP upload. The Agent Toolkit's `aws amplifygen3` CLI was then run **read-only** in AWS CloudShell to read back the live app and deployment history (**§6**). No `aws amplifygen3 deploy` was run, and this document does not claim one.
+> - **§2, §4 and §5 are the record as written on 2026-12-23** (then: v0.2 static build, Bedrock quota request pending, re-deploy plan not yet run). For the state that is live today see **§8** and `README.md`.
 
 The AWS **Amplify Your Ideas** Competition requires:
 
@@ -104,26 +108,61 @@ Nothing was created: no app, no IAM roles and no amplify.jsonc.
 
 ## 3. Honest scope — what this proves and what it does not
 
-| Official requirement | Status (2026-12-23) | Evidence |
+**Status as of 2026-12-26** (submitted 2026-12-24 16:12 KST; deadline 2027-01-16 16:59 KST).
+
+| Official requirement | Status (2026-12-26) | Evidence |
 | --- | --- | --- |
 | "the Amplify skill was installed in the AWS Agent Toolkit" | ✅ **Done** | §1 — `aws agent-toolkit add-skill --skill-name aws-amplify` (v3), `aws agent-toolkit list-installed-skills` output, 100 files, `SKILL.md` sha256 |
-| "…and used to build your app" | ⚠️ **Partial** | The skill is installed, listed, and was read for the Amplify Gen 3 deploy plan (§5). The live deployment itself is a **console ZIP upload**, not a CLI run from the skill's `aws amplifygen3` path, because no AWS CLI credentials exist in this environment. No skill-driven CLI deploy log exists yet. |
-| App live on AWS Amplify, free tier, public URL | ✅ **Done** | §2 — https://roastpanel.amplify.app, deployment `af4h0j6389`, Amplify Basic ($0) |
+| "…and used to build your app" | ✅ **Documented — see §3.1** | The skill's reference documents were read on 2026-12-23 23:22–23:24 KST (deployment plan, §5) and on 2026-12-24 right before the Astro 5 SSR + Bedrock server was written; the specific guidance applied is traced row by row to implementation files and commits in **§3.1** (server build commit `a612175`, 2026-12-24 11:38 KST; `df58246` is the commit serving production today). Honest boundary: both deployments were **console ZIP uploads**, not `aws amplifygen3 deploy`; the CLI was run read-only in CloudShell (§6). The skill was installed on 2026-12-22 14:23 KST, and the original v0.2 static build (commit `999e53a`, 2026-12-23 21:22 KST) was written before the first reading of the skill files — the skill guidance shaped the Amplify Gen 3 deployment plan and the v0.3 server + Bedrock layer. |
+| App live on AWS Amplify, free tier, public URL | ✅ **Done** | §2 / §8 — https://roastpanel.amplify.app, Amplify Gen 3 app `roastpanel`, `ap-southeast-2`, Amplify Basic ($0); active production deployment `jiqflz0q7o`, preview `qeotdy55fo`; `GET /api/health` → HTTP 200, `bedrock: "ready"`, `dailyCap: 400` (checked 2026-12-26) |
 
-**What still has to be added before submission (do not skip):** one real `aws amplifygen3` run from the skill
-path, after AWS CLI credentials are available in `ap-southeast-2` and after the user approves a production deploy
-(§5). Paste that terminal output into §6 of this file with its timestamp. Until then, video and article narration
-must not claim that the app was deployed with `aws amplifygen3`.
+**What this does not claim** (kept deliberately):
 
-**2026-12-24 update:** the read-only CloudShell `aws amplifygen3` run is now recorded in §6 (`app list`, `app get`,
-`deployment list`). It proves the CLI works in this account and reads back the live app, both environments and the
-deployment history. The deployments themselves were still created in the console (ZIP upload), so narration should
-say the app is deployed on AWS Amplify and its state was verified with the `aws amplifygen3` CLI — not that it was
-deployed with `aws amplifygen3`.
+- **No CLI deployment.** Neither deployment was created by `aws amplifygen3 deploy`; no such log exists in §6,
+  and no narration may say so. §6 is a read-only CLI run (`app list`, `app get`, `deployment list`) made in
+  CloudShell.
+- **No CLI-deploy requirement found in the Terms.** The Terms and Conditions (Last Updated December 9, 2026; read
+  2026-12-26) say: "Install the AWS Agent Toolkit with the AWS Amplify skill and use it to build the application".
+  They do not name a deploy command or require the deployment to be made through the CLI.
+- **Why the deploy was made in the console:** this environment had the AWS CLI with `aws agent-toolkit` and
+  `aws amplifygen3`, but no AWS CLI credentials (`aws amplifygen3 create` → `AWS credentials not found`), so the
+  only authenticated path was the browser console (2026-12-23; §2.1).
+
+**History note — the 2026-12-23 wording, now closed:** on 2026-12-23 this section said "What still has to be added
+before submission (do not skip): one real `aws amplifygen3` run from the skill path". That gap was closed on
+2026-12-24 without a CLI deploy: the read-only CloudShell run was recorded in §6 (`app list`, `app get`,
+`deployment list`), and the submission was made on 2026-12-24 16:12 KST. Video and article narration say the app is
+deployed on AWS Amplify and its state was verified with the `aws amplifygen3` CLI — not that it was deployed with
+`aws amplifygen3`.
+
+### 3.1 Skill guidance actually applied → implementation decision → file / commit
+
+Each row below is guidance from the installed `aws-amplify` v3 skill files (quoted), the decision taken in
+RoastPanel because of it, and where that decision lives in the repository. Every row is in the live build or in
+this repository; nothing here is planned work.
+
+| Skill reference (quoted guidance) | Implementation decision in RoastPanel | Evidence (file · commit) |
+| --- | --- | --- |
+| `SKILL.md` → "Gen 3 or Gen 2: Decide First": `amplify.jsonc` = Gen 3; Critical Rule 1 "Verify credentials first (cloud only): `aws amplifygen3 app list`"; Critical Rule 3 "Wait for the user's own yes before `deploy -e production`" | Configured the app as Amplify Gen 3 with `amplify.jsonc`; checked credentials with `aws amplifygen3 app list` in CloudShell before reading the app; deployed `preview` first, and `production` only after the user's explicit go-ahead (2026-12-24 13:13 KST) | `amplify.jsonc` · `a612175` (current `df58246`) · §6 CloudShell log · deployment history in §6 |
+| `references/getting-started.md` → "Framework Adapters": "Astro 5+ \| `@aws-amplifygen3/adapter-astro` \| `npm install @aws-amplifygen3/adapter-astro`, then `adapter: amplify()` (`import amplify from '@aws-amplifygen3/adapter-astro'`) in `astro.config` \| `.amplify`" | Astro 5.18.2 SSR with `@aws-amplifygen3/adapter-astro@1.0.2`: `output: 'server'`, `adapter: amplify()` in `astro.config.mjs`; `amplify.jsonc` sets `deploy.install` `npm ci`, `deploy.build` `npm run build`, `deploy.output_directory` `.amplify`; `/.amplify/` added to `.gitignore` (same reference: "add `/.amplify/` to `.gitignore`") | `astro.config.mjs`, `amplify.jsonc`, `package.json`, `.gitignore` · `a612175` |
+| `references/core-app.md` → `amplify.jsonc` shape (`{ "name", "deploy": { "install", "build", "output_directory" } }`); "every command that acts on an app … takes `--app` (short: `-a`), never a bare name" | `amplify.jsonc` has `"name": "roastpanel"` plus the deploy block; every documented command addresses the app as `--app roastpanel` | `amplify.jsonc` · `a612175`; README deploy block · `df58246` |
+| `references/integration-aws.md` § Amazon Bedrock → Quick start: `--arn` "pins one model and scopes access to it (prefer it when the app calls one model)"; "Set `AI_MODEL_ID` to the model's inference profile id … not its bare model id" | Connected the Bedrock integration `apac-nova-micro` to the APAC Nova Micro **inference-profile ARN** `arn:aws:bedrock:ap-southeast-2:255330795292:inference-profile/apac.amazon.nova-micro-v1:0` (first `preview`, then `production`), not the bare model id; no manual IAM — the integration grants `bedrock:InvokeModel` for that profile only | console Integrations (README; article Fig. 4); `.env.example`; `src/server/config.js` · `a612175`; live `/api/health` → `"region":"ap-southeast-2","model":"apac.amazon.nova-micro-v1:0"` |
+| `references/integration-aws.md` § Amazon Bedrock → "Amplify Gen 3 creates these environment variables: `BEDROCK_REGION` … `BEDROCK_MODEL_ID`"; code pattern `createAmazonBedrock({ region: process.env.BEDROCK_REGION, credentialProvider: fromNodeProviderChain() })` and `bedrock(process.env.BEDROCK_MODEL_ID ?? process.env.AI_MODEL_ID!)`; "`npm add ai @ai-sdk/amazon-bedrock @aws-sdk/credential-providers`"; "AI SDK 7 names: `maxOutputTokens` (not `maxTokens`)" | `src/server/config.js` reads `BEDROCK_REGION` and `BEDROCK_MODEL_ID` with `AI_MODEL_ID` as fallback; `src/server/bedrock.js` builds the provider with `createAmazonBedrock({ region, credentialProvider: fromNodeProviderChain() })` and calls `generateText({ …, temperature: 0.8, maxOutputTokens: 900, maxRetries: 0 })`; dependencies `ai@7.1.20`, `@ai-sdk/amazon-bedrock@5.0.172`, `@aws-sdk/credential-providers` | `src/server/config.js`, `src/server/bedrock.js`, `package.json`, `.env.example` · `a612175` |
+| `references/integration-aws.md` → "Keep every first-party integration variable in a Server Component, API route, route handler, or server action; read from a client component, it is `undefined`." | Bedrock is called only from server modules through three Astro API routes (`export const prerender = false`); the browser never reads the integration variables and keeps its local engine result as the fallback | `src/pages/api/roast.ts`, `fineprint.ts`, `health.ts`; `src/server/*`; `public/app.js` · `a612175`, `5122bdb` |
+| `references/integration-aws.md` → "Every deployment URL, `preview` included, is public until access control gates its environment … anyone with a link can call the routes that invoke the model, billed to the account. Say so when you connect Bedrock, and offer to gate the environment or require sign-in on those routes." | Kept app-layer caps in front of the model: per-IP hash 12 / 10 min, global 30 / min, Bedrock guard 20 / min (the account's APAC Nova Micro quota), daily cap `DAILY_BEDROCK_CAP=400`, LRU cache 500 × 6 h, 12 s timeout, no retries; the public-URL exposure of the preview link was flagged to the user when connecting (no access-control gate was enabled) | `src/server/limits.js`, `src/server/pipeline.js`, `src/server/config.js` · `a612175`, `df58246` |
+| `references/integration-aws.md` → "Prerequisite: model access … call each new model once yourself (the Bedrock console playground) before the app does." | Ran one Bedrock console Playground call to Nova Micro (49 in / 15 out tokens, 309 ms) on 2026-12-24 10:45–11:02 KST **before** connecting the integration, and only after the cross-region TPM quota was applied (400,000 TPM) | `downloads/roastpanel_bedrock_playground_test_2026-12-24.png` · `downloads/roastpanel_bedrock_integration_plan_2026-12-24.md` §2 (workspace evidence, §7) |
+| `references/deployment-deploy.md` → "`deploy` (default `preview`; `-e production` after the user confirms)"; pre-deploy checklist: "Local build passes (recommended, not required)", "`amplify.jsonc` exists", "Credentials are valid — `aws amplifygen3 app list` should succeed" | Used for the 2026-12-23 deploy plan (§5) and as the pre-upload checklist: local `npm run build` → `.amplify/deployment-manifest.json`, `npm run test:api` (152 checks), `npm run test:smoke` (1,971 checks, axe 0) before each console ZIP upload; preview deployed before production | README "Verification" / "Deploy"; commit messages · `a612175`, `5122bdb`, `df58246` |
+| `references/integration-overview.md` → "Env var names are assigned by the integration and resolved at deploy time. Always confirm the exact keys … rather than hardcoding them"; connections "take effect on the next deployment to the target environment" | Both environments were redeployed after the integration was connected; `/api/health` reports the integration's resolved `region` / `model` (HTTP 200, `bedrock: "ready"`), confirming the keys arrived; no model id is hardcoded in the server code | `src/pages/api/health.ts`, `src/server/config.js` · `a612175`, `df58246`; live `/api/health` (2026-12-26) |
+
+**Not from the AWS skill** (so the record stays exact): the deterministic rule engine, the 100-person simulated
+panel, and the v0.3 `quietCheck` / `hardGates[]` additions (commit `5a20655`) come from the product's own design
+and a solo-production playbook — they are not attributed to `aws-amplify`.
 
 ---
 
-## 4. Amazon Bedrock (Nova Micro) — status: quota request pending
+## 4. Amazon Bedrock (Nova Micro) — record of 2026-12-23 (the quota request was pending that day)
+
+> **Update 2026-12-24:** the quota was applied (400,000 TPM cross-region), the integration `apac-nova-micro` was connected to `preview` and `production`, and Bedrock wording is live (measured: roast 1,045 ms, 1,260 in / 263 out tokens; production 1,017 ms). See **§8** and `README.md`. The table below is the 2026-12-23 snapshot, not the current state.
 
 | Item | Value |
 | --- | --- |
@@ -137,13 +176,15 @@ deployed with `aws amplifygen3`.
 | Amplify console → Integrations → Connect | Shows **"APAC Nova Micro — Amazon · Cross-region profile"** as a first-party integration option — **not connected** |
 | Cost so far | Bedrock: $0 (the one playground attempt was throttled before any tokens). Amplify: Basic plan, $0. |
 
-So the live app is the v0.2 deterministic in-browser rule engine only. Bedrock is the planned next layer.
+**As of 2026-12-23:** the live app was the v0.2 deterministic in-browser rule engine only, and Bedrock was the planned next layer (now live — see §8).
 
 ---
 
-## 5. Re-deploy plan — the Agent Toolkit path (after TPM approval + CLI credentials)
+## 5. Re-deploy plan — the Agent Toolkit path (written 2026-12-23; the CLI deploy was never run)
 
-**Status: not executed yet.** It needs (A) AWS CLI credentials for account `255330795292` in `ap-southeast-2`
+> **Update 2026-12-24:** this plan was **not** executed as `aws amplifygen3 deploy`. The app was deployed by console ZIP upload and the integration was connected in the console; the CLI was run read-only in CloudShell (§6). The steps below stay as the record of the plan built from the skill's references on 2026-12-23; see **§8**.
+
+**Status on 2026-12-23: not executed yet.** It needed (A) AWS CLI credentials for account `255330795292` in `ap-southeast-2`
 (`aws login`, or an IAM identity with Amplify permissions) and (B) the user's explicit go-ahead for a production
 deploy — the skill's Critical Rule 3: *"Wait for the user's own yes before `deploy -e production`"*. If the TPM
 request is still pending, steps 1–2 can be run without Bedrock; step 3 waits for the approval.
@@ -319,3 +360,22 @@ These files live in the user's workspace (`downloads/`), not in this repository:
   `roastpanel_amplify_deployment_details_2026-12-23.png`, `roastpanel_amplify_plan_basic_2026-12-23.png`,
   `roastpanel_bedrock_apac_nova_micro_profile_2026-12-23.png`, `roastpanel_bedrock_nova_micro_throttling_2026-12-23.png`,
   `roastpanel_bedrock_nova_micro_zero_quota_2026-12-23.png`, `roastpanel_bedrock_tpm_request_2026-12-23.png`
+
+---
+
+## 8. Current live state and submission record (2026-12-26 KST)
+
+| Item | Value |
+| --- | --- |
+| Live app | **https://roastpanel.amplify.app** — HTTP 200, `v0.3 · Bedrock` (checked 2026-12-26 15:27 KST) |
+| Preview | https://preview-4tbc--roastpanel.amplify.app — HTTP 200, same build (checked 2026-12-26 15:27 KST) |
+| Amplify Gen 3 app | `roastpanel`, `ap-southeast-2` (Sydney), **Amplify Basic ($0, overages disabled)** |
+| Active deployments | production **`jiqflz0q7o`** (SUCCEEDED 2026-12-24 05:13 UTC, source commit `df58246`) · preview **`qeotdy55fo`** (SUCCEEDED 2026-12-24 05:17 UTC) — both console ZIP uploads (§6) |
+| Server | Astro 5.18.2 SSR + `@aws-amplifygen3/adapter-astro@1.0.2`; routes `/api/roast`, `/api/fineprint`, `/api/health` (`prerender = false`) |
+| Bedrock | integration `apac-nova-micro` (Amazon Bedrock) connected to `preview` and `production`; profile `apac.amazon.nova-micro-v1:0`; `BEDROCK_REGION=ap-southeast-2`, `BEDROCK_MODEL_ID=apac.amazon.nova-micro-v1:0` |
+| Health now | `GET /api/health` → HTTP 200 `{ "ok": true, "mode": "production", "version": "0.3.0", "bedrock": "ready", "region": "ap-southeast-2", "model": "apac.amazon.nova-micro-v1:0", "limits": { "dailyCap": 400, "usedToday": 0, … } }` (2026-12-26 15:27 KST) |
+| Repository | https://github.com/Jigumiyena/roastpanel — public, MIT, `main` at the commit that adds this section |
+| Demo video | https://youtu.be/E1x6KnEXgdE — 2:44 (163.9 s), public; description first line `#AWSAmplifyCompetition` |
+| Article | https://builder.aws.com/content/3NuP9rv333dRZdCqcT2w8sVGtmN/everyone-has-100-friends-who-say-looks-great-i-built-the-one-that-tells-you-the-truth-and-the-fix |
+| Submission | Builder Center project `3NpGgAYFfrf8P8dmHS7aq6VITpS` — published 2026-12-24 16:12 KST, category `#commercial-potential` |
+| Deadline / judging | deadline 2027-01-16 16:59 KST (2027-01-15 23:59 PT); judging 2027-01-16 17:00 – 2027-02-13 16:59 KST |

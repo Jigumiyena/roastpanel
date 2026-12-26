@@ -2,6 +2,27 @@
 
 Status as of **2026-12-23 23:24 KST** · Live app: https://roastpanel.amplify.app · Repo: https://github.com/Jigumiyena/roastpanel (public, MIT)
 
+> **Update — final submitted state (2026-12-26 KST).** This checklist was written on 2026-12-23, the day before
+> the video, article and submission existed. All eight requirements were completed and the Builder Center project
+> was published on **2026-12-24 16:12 KST** (deadline 2027-01-16 16:59 KST). Read this box for the current state;
+> the 2026-12-23 tables below are kept as the working record.
+>
+> | # | Requirement | Final state |
+> | --- | --- | --- |
+> | 1 | Agent Toolkit | ✅ Installed `aws-amplify` v3; the skill guidance applied is traced to files/commits in [agent-toolkit-proof.md](agent-toolkit-proof.md) §3.1; read-only `aws amplifygen3` CloudShell log in §6. Deployments were console ZIP uploads — no CLI deploy is claimed. |
+> | 2 | Amplify deployment | ✅ Amplify Gen 3 `roastpanel`, `ap-southeast-2`, Basic ($0); active production deployment `jiqflz0q7o`, preview `qeotdy55fo` |
+> | 3 | Live app | ✅ https://roastpanel.amplify.app — HTTP 200 (checked 2026-12-26) |
+> | 4 | GitHub repo | ✅ https://github.com/Jigumiyena/roastpanel — public, MIT |
+> | 5 | Demo video | ✅ https://youtu.be/E1x6KnEXgdE — 2:44, public; description first line `#AWSAmplifyCompetition` |
+> | 6 | Article | ✅ https://builder.aws.com/content/3NuP9rv333dRZdCqcT2w8sVGtmN/everyone-has-100-friends-who-say-looks-great-i-built-the-one-that-tells-you-the-truth-and-the-fix — published 2026-12-24 |
+> | 7 | Category tag | ✅ `#commercial-potential` |
+> | 8 | Original work | ✅ First published 2026-12-23/24 |
+>
+> Submission project: https://builder.aws.com/project/3NpGgAYFfrf8P8dmHS7aq6VITpS/roastpanel-a-100-person-pre-launch-critique-panel-that-roasts-your-idea-quotes-your-own-words-and-rewrites-the-line-aws-amplify-your-ideas-competition
+> · Bedrock: quota applied (400,000 TPM) on 2026-12-24, integration `apac-nova-micro` connected to `preview` and
+> `production`, live wording verified — §5 below is the 2026-12-23 “pending” snapshot; see
+> [agent-toolkit-proof.md](agent-toolkit-proof.md) §8 for the live state.
+
 Rule text below is quoted from the competition's Builder Center page and the Terms and Conditions
 ("Amplify your Ideas Competition — Terms and Conditions", Last Updated December 9, 2026), checked
 2026-12-22 12:58–13:00 KST (read-only, no login).
