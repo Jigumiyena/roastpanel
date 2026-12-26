@@ -1,7 +1,7 @@
 {
-  "when": "2026-12-24T05:10:00.387Z",
+  "when": "2026-12-26T11:54:01.789Z",
   "version": "0.3.0",
-  "pass": 1971,
+  "pass": 1973,
   "fail": 0,
   "failures": [],
   "axe": [
@@ -85,7 +85,7 @@
       "lv4": "1\nHIGH\nAll sizzle, no steak\n🔥 ROAST\n\nThis is a pile of buzzwords with a f***ing exclamation mark for a personality. Big adjectives aren’t features — they’re what people write when they’ve got nothing to say.\n\n🎯 EVIDENCE\n“Introducing TaskF"
     },
     "compare_text": "Input changed V1 BASELINE V2 CURRENT CHANGE Overall score 29 87 +58 pts Verdict SCRAP SHIP IT → Stop 21 78 +57 Stop Finish 14 72 +58 Finish Save 4 52 +48 Save Click 2 43 +41 Click Clarity 38 92 +54 Hook 20 78 +58 Value & price 20 98 +78 Trust & proof 26 94 +68 Craft 58 72 +14 Originality 5 82 +77",
-    "share_card": "🔥 RoastPanel — Simulated AI Panel (pre-launch critique)\nOverall score: 87/100 · Verdict: SHIP IT\nLv.4 Nuclear · EN · Midwestern Polite-Roast: OFF · BEEP: ON\nSimulated funnel (out of 100 panelists): Stop 78 · Finish 72 · Save 52 · Click 43\nSound-off check: PASS (3 of 3 checks pass with the sound off)\n   PASS · Core message — Sound off, the core message still reads — concrete, specific and repeatable.\n   PASS · Opening hook — Sound off, the opening still earns the next second: a concrete detail lands in line one.\n   PASS · Call to action — Sound off, the next step is visible at the end — one cl",
+    "share_card": "🔥 RoastPanel — Simulated AI Panel · not real users\nOverall score: 87/100 · Verdict: SHIP IT\nLv.4 Nuclear · EN · Midwestern Polite-Roast: OFF · BEEP: ON\nSimulated funnel (out of 100 panelists): Stop 78 · Finish 72 · Save 52 · Click 43\nSound-off check: PASS (3 of 3 checks pass with the sound off)\n   PASS · Core message — Sound off, the core message still reads — concrete, specific and repeatable.\n   PASS · Opening hook — Sound off, the opening still earns the next second: a concrete detail lands in line one.\n   PASS · Call to action — Sound off, the next step is visible at the end — one clear a",
     "fineprint_tos_risk": 99,
     "fineprint_tos_text": "HIGH\nAuto-renewal trap\n🔥 ROAST\n\nThis subscription renews itself forever, like a f***ing cockroach in a warm kitchen — and the cancel button is hiding somewhere in the fine print.\n\n🎯 EVIDENCE\n“Your plan auto-renews monthly at $39.”\nWHY IT MATTERS\n\nYour card keeps getting charged until you actively cancel — and most people forget.\n\nPLAIN-LANGUAGE TRANSLATION\n\nYou agree to a subscription that renews automatically until you cancel.\n\n🛠️ TRY THIS INSTEAD\n\nPut the renewal date, the amount, and a one-click cancel path in the same sentence as the price.\n\nBEFORE\nYour plan auto-renews monthly at $39.\n"
   }

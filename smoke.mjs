@@ -470,6 +470,18 @@ async function runAxe(page, label) {
 async function text(page, sel) { return await page.locator(sel).innerText(); }
 async function attr(page, sel, name) { return await page.locator(sel).getAttribute(name); }
 
+/* v0.4: sample presets live in the collapsed "Try a sample ▾" <details>; open it before clicking a chip. */
+async function clickPreset(page, sel) {
+  const open = await page.evaluate(() => { const d = document.getElementById('preset-details'); return !!(d && d.open); });
+  if (!open) await page.click('#preset-details > summary');
+  await page.click(sel);
+}
+/* v0.4: the 100 reviewer comments sit in a collapsed <details>; open it before searching/filtering. */
+async function openPersonas(page) {
+  const open = await page.evaluate(() => { const d = document.getElementById('personas-details'); return !!(d && d.open); });
+  if (!open) await page.click('#personas-details > summary');
+}
+
 /* Every card has 🔥 roast / 🎯 evidence / 🛠️ suggestion / Before → After */
 async function beatAudit(page, cardSel, label) {
   const res = await page.evaluate((cardSel) => {
@@ -535,6 +547,13 @@ async function functionalFlow(browser) {
   await page.click('#btn-run');
   await page.waitForSelector('#roast-results:not([hidden])');
   await page.waitForTimeout(120);
+  /* v0.4: sound-off check, hard gates, funnel detail and reviewer comments are collapsed <details> by default */
+  for (const id of ['funnel-details', 'quiet-card', 'gates-card', 'personas-details']) {
+    ok(!(await page.evaluate((i) => document.getElementById(i).open, id)), 'v0.4: #' + id + ' collapsed by default');
+  }
+  /* innerText is empty inside a closed <details>, so open the folds the text checks below read from */
+  await page.evaluate(() => { ['funnel-details', 'quiet-card', 'gates-card'].forEach((id) => { const d = document.getElementById(id); if (d) d.open = true; }); });
+  await page.waitForTimeout(60);
   eq(await attr(page, '#roast-results', 'data-res-lang'), 'en', 'results lang en');
   eq(await attr(page, '#roast-results', 'data-res-spice'), '3', 'results spice 3');
   eq(await attr(page, '#roast-results', 'data-res-beep'), 'on', 'results beep on');
@@ -543,7 +562,8 @@ async function functionalFlow(browser) {
   results.notes.scores = { en_bloated_v1: score1 };
   ok(score1 > 0 && score1 < 60, 'bloated v1 scores low', score1);
   eq(await page.locator('#truths-list .truth-item').count(), 3, '3 truths rendered');
-  eq(await page.locator('#fixes-list .fix-item').count(), 3, '3 fix actions rendered');
+  eq(await page.locator('#truths-list .truth-item [data-beat="suggestion"]').count(), 3, 'v0.4: each Top-3 card carries its own fix (unified — no separate fix list)');
+  eq(await page.locator('#fixes-list').count(), 0, 'v0.4: duplicate 3 Fix Actions section removed');
   eq(await page.locator('#funnel-list .funnel-row').count(), 4, '4 funnel rows');
   eq(await page.locator('#dims-list .dim-row').count(), 6, '6 dimension bars');
   eq(await page.locator('#persona-grid .persona-card').count(), 12, '12 persona cards initially');
@@ -552,7 +572,6 @@ async function functionalFlow(browser) {
   has(await text(page, '#verdict-badge'), 'SCRAP', 'verdict badge text');
   has(await text(page, '#summary-card .sim-chip'), 'Simulated AI Panel', 'results labelled Simulated AI Panel');
   await beatAudit(page, '#truths-list .truth-item', 'truth cards');
-  await beatAudit(page, '#fixes-list .fix-item', 'fix cards');
   await beatAudit(page, '#persona-grid .persona-card', 'persona cards');
   const t1 = await text(page, '#truths-list');
   has(t1, '🔥', 'truth card shows roast label');
@@ -605,7 +624,7 @@ async function functionalFlow(browser) {
   results.notes.gates_en_bloated_v1 = gateText.slice(0, 800);
 
   console.log('- different inputs -> different scores/critiques');
-  await page.click('#preset-cafe');
+  await clickPreset(page, '#preset-cafe');
   await page.click('#btn-run');
   await page.waitForTimeout(100);
   const score2 = Number(await attr(page, '#roast-results', 'data-res-score'));
@@ -615,7 +634,7 @@ async function functionalFlow(browser) {
   ok(score2 !== score1, 'cafe v1 score differs from bloated v1', { score1, score2 });
   differs(truths2, t1, 'cafe v1 truths differ from bloated');
   differs(funnel2, funnel1, 'cafe v1 funnel differs from bloated');
-  await page.click('#preset-travel');
+  await clickPreset(page, '#preset-travel');
   await page.click('#btn-run');
   await page.waitForTimeout(100);
   const score3 = Number(await attr(page, '#roast-results', 'data-res-score'));
@@ -624,7 +643,7 @@ async function functionalFlow(browser) {
   differs(await text(page, '#truths-list'), truths2, 'travel v1 truths differ from cafe');
 
   console.log('- 4 spice levels on the same input (EN standard)');
-  await page.click('#preset-bloated');
+  await clickPreset(page, '#preset-bloated');
   await page.click('#btn-run');
   await page.waitForTimeout(80);
   const lv = {};
@@ -760,7 +779,7 @@ async function functionalFlow(browser) {
 
   console.log('- Compare v1 vs v2 (EN Lv.4) + RESPECT reversal');
   await page.click('[data-spice="4"]'); await page.waitForTimeout(70);
-  await page.click('#preset-bloated'); await page.waitForTimeout(70);
+  await clickPreset(page, '#preset-bloated'); await page.waitForTimeout(70);
   await page.click('#btn-run'); await page.waitForTimeout(90);
   const v1Score = Number(await attr(page, '#roast-results', 'data-res-score'));
   const v1Truth = await text(page, '#truths-list');
@@ -801,6 +820,7 @@ async function functionalFlow(browser) {
   ok(await page.locator('#compare-panel').isHidden(), 'compare panel hides');
 
   console.log('- Persona search / filter / pagination (3-beat cards)');
+  await openPersonas(page);
   await page.fill('#persona-search', 'chef');
   await page.waitForTimeout(80);
   const chefCards = await page.locator('#persona-grid .persona-card').count();
@@ -921,7 +941,6 @@ async function mobileFlow(browser) {
   await noOverflow(page, 'mobile 390 roast results Lv.4');
   eq(await attr(page, '#roast-results', 'data-beat-missing'), '0', 'mobile: beat-missing 0');
   await beatAudit(page, '#truths-list .truth-item', 'mobile truth cards');
-  await beatAudit(page, '#fixes-list .fix-item', 'mobile fix cards');
   await beatAudit(page, '#persona-grid .persona-card', 'mobile persona cards');
   await beatAudit(page, '#quiet-checks .quiet-item', 'mobile quiet check cards');
   eq(await page.locator('#gates-list .gate-item').count(), 5, 'mobile: 5 hard gates rendered');
@@ -981,6 +1000,10 @@ async function standaloneFlow(browser) {
   await beatAudit(page, '#truths-list .truth-item', 'standalone truth cards');
   await beatAudit(page, '#quiet-checks .quiet-item', 'standalone quiet check cards');
   eq(await page.locator('#gates-list .gate-item').count(), 5, 'standalone: 5 hard gates rendered');
+  /* v0.4: the sound-off check fold is collapsed by default; open it to read the innerText */
+  ok(!(await page.evaluate(() => document.getElementById('quiet-card').open)), 'standalone: sound-off fold collapsed by default');
+  await page.evaluate(() => { document.getElementById('quiet-card').open = true; });
+  await page.waitForTimeout(60);
   ok((await text(page, '#quiet-checks')).length > 40, 'standalone: quiet check cards rendered');
   ok((await text(page, '#truths-list')).indexOf('***') >= 0, 'standalone: BEEP masks at Lv.4');
   await page.click('#btn-baseline');
@@ -1064,7 +1087,7 @@ async function takeScreenshots(browser) {
     await page.waitForTimeout(60);
     await page.click('[data-spice="4"]');
     await page.waitForTimeout(60);
-    await page.click('#preset-cafe');
+    await clickPreset(page, '#preset-cafe');
     await page.click('#btn-run');
     await page.waitForSelector('#roast-results:not([hidden])');
     await page.waitForTimeout(120);

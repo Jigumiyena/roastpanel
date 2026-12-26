@@ -1,9 +1,11 @@
-/* RoastPanel v0.2 — app.js
+/* RoastPanel v0.4 — app.js
  * UI state, DOM rendering and event wiring. Every piece of text is written
  * with textContent (no innerHTML anywhere), so pasted input can never inject
  * markup. Results come only from RoastEngine.runRoastAnalysis / runFinePrintCheck.
- * v0.2: Spice Lv.1–4 + constructive 3-beat cards everywhere
- *   (🔥 Roast → 🎯 Evidence → 🛠️ Try this instead + Before → After).
+ * v0.4: input → run → options hierarchy; one unified Top-3 card per issue
+ *   (🔥 Roast → 🎯 Evidence → 🛠️ Try this instead + Before → After);
+ *   sound-off check, hard gates, funnel detail and 100 reviewer comments sit in
+ *   collapsed <details> so the first result screen is just score + 3 fixes.
  */
 (function () {
   'use strict';
@@ -111,7 +113,11 @@
     var spiceBtns = document.querySelectorAll('[data-spice]');
     for (var s = 0; s < spiceBtns.length; s++) {
       var n = Number(spiceBtns[s].getAttribute('data-spice'));
-      spiceBtns[s].textContent = t('spice.' + n);
+      var lv = spiceBtns[s].querySelector('.spice-lv');
+      if (lv) lv.textContent = 'Lv.' + n;
+      var stxt = spiceBtns[s].querySelector('.spice-txt');
+      if (stxt) stxt.textContent = t('spice.' + n + '.name');
+      spiceBtns[s].setAttribute('aria-label', t('spice.' + n));
       spiceBtns[s].setAttribute('aria-pressed', n === state.spice ? 'true' : 'false');
       spiceBtns[s].classList.toggle('is-active', n === state.spice);
     }
@@ -175,6 +181,8 @@
     $('roast-input').value = pack.v1;
     updateWordCount();
     updateV2Button();
+    var pd = $('preset-details');
+    if (pd) pd.removeAttribute('open');
     setStatus(t('status.preset'));
     showToast(t('status.preset'));
   }
@@ -244,7 +252,6 @@
     renderQuiet();
     renderGates();
     renderTruths();
-    renderFixes();
     renderPersonas();
     renderCompare();
     updateBaselineUI();
@@ -307,6 +314,12 @@
       row.setAttribute('aria-label', t('funnel.' + k) + ': ' + val + ' / 100');
       list.appendChild(row);
     });
+    var brief = $('funnel-brief');
+    if (brief) {
+      brief.textContent = t('funnel.brief', {
+        stop: r.funnel.stop, finish: r.funnel.finish, save: r.funnel.save, click: r.funnel.click
+      });
+    }
   }
 
   var DIM_KEYS = ['clarity', 'hook', 'value', 'trust', 'craft', 'originality'];
@@ -535,25 +548,7 @@
     });
   }
 
-  function renderFixes() {
-    var r = state.lastResult;
-    var list = $('fixes-list');
-    clear(list);
-    r.fixes.forEach(function (f) {
-      var isPraise = String(f.key).indexOf('praise-') === 0;
-      var li = el('li', 'fix-item');
-      li.setAttribute('data-fix', f.key);
-      li.setAttribute('data-beat-card', 'fix');
-      li.appendChild(el('span', 'fix-num', String(f.rank)));
-      var body = el('div', 'fix-body');
-      body.appendChild(el('div', 'fix-title', f.title || ''));
-      appendBeat(body, 'roast', isPraise ? 'beat.roastPraise' : 'beat.roast', { text: f.roast || '', compact: true });
-      appendBeat(body, 'evidence', 'beat.evidence', { quote: (f.evidence && f.evidence.quote) || '', compact: true });
-      appendBeat(body, 'fix', 'beat.fix', { suggestion: f.suggestion || f.text || '', beforeAfter: f.beforeAfter || {} });
-      li.appendChild(body);
-      list.appendChild(li);
-    });
-  }
+  /* v0.4: the old "3 Fix Actions" list was the exact same 3 issues as Top 3 — removed (zero duplication). */
 
   /* ------------------------------------------------------------------ *
    * Personas
@@ -1092,7 +1087,6 @@
       renderQuiet();
       renderGates();
       renderTruths();
-      renderFixes();
       renderPersonas();
       renderCompare();
       $('roast-results').setAttribute('data-wording-source', 'bedrock');

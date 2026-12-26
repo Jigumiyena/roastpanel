@@ -2764,6 +2764,84 @@
     'footer.disclaimer': 'RoastPanel v0.3 — Amazon Bedrock(Nova Micro)은 로스트 문장만 다시 쓰고, 점수·판정·인용·무음 시사·하드 게이트는 Node/브라우저의 결정적 엔진이 정합니다. Bedrock이 느리거나 레이트리밋·일일 상한에 걸리면 브라우저는 로컬 엔진 결과를 그대로 유지합니다.'
   });
 
+  /* ================================================================== *
+   * v0.4 UPGRADE — ultra-simple hierarchy: input → run → options
+   *   One primary action, plain-language labels, no sub-12px micro copy,
+   *   unified roast cards, and honest "simulated, not real users" wording.
+   *   v0.3 copy (quietCheck, hardGates, 4 spice levels, BEEP, regional,
+   *   FinePrint, Bedrock wording badge) is kept intact above.
+   * ================================================================== */
+  Object.assign(ui.en, {
+    'brand.version': 'v0.4 · Bedrock',
+    'brand.tagline': '100 simulated reviewers roast your idea — then show the evidence and rewrite the line.',
+    'tabs.roastShort': 'Roast',
+    'tabs.fineShort': 'FinePrint',
+    'spice.1.name': 'Mild',
+    'spice.2.name': 'Honest',
+    'spice.3.name': 'Spicy',
+    'spice.4.name': 'Nuclear',
+    'spice.1.desc': 'Warm coach — kind, specific, zero profanity.',
+    'spice.2.desc': 'Blunt facts, short sentences, zero profanity.',
+    'spice.3.desc': 'Biting roast, vivid analogy, light profanity.',
+    'spice.4.desc': 'Maximum roast, strong words (BEEP masks them), sharpest fix.',
+    'input.label': 'Paste your idea, landing-page copy, app pitch or script',
+    'input.presets': 'Try a sample',
+    'input.simNote': 'Simulated AI panel · not real users',
+    'beep.hintOn': 'Masks strong words (f***)',
+    'beep.hintOff': 'Raw wording shown',
+    'regional.hintEnOn': 'Polite on top, devastating underneath',
+    'regional.hintEnOff': 'Standard panel voice',
+    'results.panelLabel': 'Simulated AI Panel · not real users',
+    'results.simNote': 'Fixed rules on your text — simulated, not real human feedback.',
+    'funnel.brief': 'Out of 100 panelists: {stop} stop scrolling · {finish} finish · {save} save · {click} click',
+    'funnel.summary': 'Funnel detail (simulated)',
+    'dims.title': 'Score breakdown',
+    'truths.title': 'Top 3 — fix these first',
+    'truths.sub': 'One card per problem: the roast, the line from your text, and the rewrite.',
+    'persona.title': 'Reviewer comments (sample)',
+    'persona.showing': '{shown} of {total} reviewer comments',
+    'toolbar.label': 'Compare versions or share',
+    'btn.loadV2': 'Load improved v2 (demo)',
+    'source.hint': 'Wording source — scores, quotes and checks come from the built-in rules.',
+    'footer.note': 'Simulated AI panel (not real users) · Amazon Bedrock rewrites the roast wording only · scores, quotes and checks come from fixed rules on your text · Not legal advice.',
+    'footer.disclaimer': 'RoastPanel v0.4 — if Bedrock is slow, rate-limited or out of quota, the built-in rules result stays.'
+  });
+  Object.assign(ui.ko, {
+    'brand.version': 'v0.4 · Bedrock',
+    'brand.tagline': '시뮬레이션 리뷰어 100명이 아이디어를 굽고, 근거를 짚고, 고칠 문장까지 써 줍니다.',
+    'tabs.roastShort': '굽기',
+    'tabs.fineShort': '약관 체크',
+    'spice.1.name': '순한맛',
+    'spice.2.name': '보통',
+    'spice.3.name': '매운맛',
+    'spice.4.name': '핵불닭',
+    'spice.1.desc': '따뜻한 코치 — 친절·구체적, 비속어 0.',
+    'spice.2.desc': '돌려 말하기 0 — 담백한 팩트, 비속어 0.',
+    'spice.3.desc': '뼈 때리는 독설 + 찰진 비유 + 가벼운 비속어.',
+    'spice.4.desc': '최대 수위 로스팅 + 강한 비속어(BEEP 가림) + 가장 실질적인 수정안.',
+    'input.label': '아이디어·랜딩 카피·앱 기획·영상 대본을 붙여넣으세요',
+    'input.presets': '예시 불러오기',
+    'input.simNote': '시뮬레이션 AI 패널 · 실제 사용자 아님',
+    'beep.hintOn': '강한 표현 가림 (f***)',
+    'beep.hintOff': '원문 그대로 표시',
+    'regional.hintKoOn': '청주 토박이식 간접 화행 + 엉뚱한 추론',
+    'regional.hintKoOff': '한국 밈 + 직설 위트',
+    'results.panelLabel': '시뮬레이션 AI 패널 · 실제 사용자 아님',
+    'results.simNote': '입력한 글에 고정 규칙을 적용한 시뮬레이션 — 실제 사람 피드백이 아닙니다.',
+    'funnel.brief': '패널 100명 중 {stop}명 멈춤 · {finish}명 완독 · {save}명 저장 · {click}명 클릭',
+    'funnel.summary': '퍼널 자세히 보기 (시뮬레이션)',
+    'dims.title': '항목별 점수',
+    'truths.title': '먼저 고칠 TOP 3',
+    'truths.sub': '문제 하나당 카드 하나 — 로스트, 원문 근거, 고치는 문장.',
+    'persona.title': '패널 코멘트 샘플',
+    'persona.showing': '패널 {total}명 중 {shown}명 코멘트',
+    'toolbar.label': '버전 비교 · 카드 공유',
+    'btn.loadV2': '개선안 v2 불러오기 (데모)',
+    'source.hint': '문장 출처 — 점수·인용·검사는 내장 규칙이 정합니다.',
+    'footer.note': '시뮬레이션 AI 패널(실제 사용자 아님) · Amazon Bedrock은 로스트 문장만 다시 씀 · 점수·인용·검사는 입력 글에 대한 고정 규칙 · 법률 자문 아님',
+    'footer.disclaimer': 'RoastPanel v0.4 — Bedrock이 느리거나 한도에 걸리면 내장 규칙 결과를 그대로 보여 줍니다.'
+  });
+
   global.RoastCopy = {
     ui: ui,
     groups: groups,

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="RoastPanel v0.3 — a simulated 100-persona pre-launch critique panel with 4 spice levels, three-beat feedback (roast → evidence → fix), a sound-off check (quietCheck) and hard gates, plus a FinePrint Check sub-tab. Amazon Bedrock (Nova Micro) rewrites the roast wording; the deterministic engine owns every score, verdict and quote, and the browser falls back to the local engine.">
+  <meta name="description" content="RoastPanel v0.4 — a simulated 100-reviewer pre-launch critique panel. Paste your idea, hit Roast my idea, and get one score, the top 3 fixes (roast → your words → rewrite), a sound-off check, hard gates and a FinePrint Check tab. Simulated AI panel · not real users; Amazon Bedrock only rewrites the roast wording.">
   <title>RoastPanel — 100-Person Simulated Roast Panel</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -26,17 +26,23 @@
             <path d="M12.1 21.2c-2 0-3.5-1.5-3.5-3.5 0-1.9 1.3-3.1 2.7-4.6.9 1.1 1.7 1.9 2.6 2.8.9.9 1.6 1.7 1.6 2.5 0 1.6-1.5 2.8-3.4 2.8z" fill="#fcd34d" opacity=".95"></path>
           </svg>
         </span>
-        <div class="brand-text">
-          <div class="brand-row">
-            <h1 class="brand-name" data-i18n="brand.name">RoastPanel</h1>
-            <span class="pill pill-ver" data-i18n="brand.version">v0.3 · Bedrock</span>
-          </div>
-          <p class="brand-tagline" data-i18n="brand.tagline">100 simulated personas roast your idea — then show the evidence and rewrite the line for you.</p>
-          <p class="brand-promise" data-i18n="brand.promise">Nuclear honesty. Senior-editor fixes.</p>
-        </div>
+        <h1 class="brand-name" data-i18n="brand.name">RoastPanel</h1>
       </div>
+
+      <nav class="tabs" role="tablist" aria-label="RoastPanel sections">
+        <button id="tab-roast" class="tab is-active" role="tab" aria-selected="true" aria-controls="panel-roast" data-tab="roast" type="button">
+          <span class="tab-ico" aria-hidden="true">🔥</span>
+          <span class="tab-full" data-i18n="tabs.roast">100-Person Roast Panel</span>
+          <span class="tab-short" data-i18n="tabs.roastShort">Roast</span>
+        </button>
+        <button id="tab-fine" class="tab" role="tab" aria-selected="false" aria-controls="panel-fine" data-tab="fine" tabindex="-1" type="button">
+          <span class="tab-ico" aria-hidden="true">🔎</span>
+          <span class="tab-full" data-i18n="tabs.fine">FinePrint Check</span>
+          <span class="tab-short" data-i18n="tabs.fineShort">FinePrint</span>
+        </button>
+      </nav>
+
       <div class="header-controls">
-        <span class="honesty-chip"><span class="honesty-long" data-i18n="brand.honesty">Simulated AI Panel (pre-launch critique)</span><span class="honesty-short" data-i18n="brand.honestyShort">Simulated AI Panel</span></span>
         <div class="seg seg-lang" role="group" aria-label="Language / 언어">
           <button id="lang-en" class="seg-btn is-active" data-lang="en" type="button" aria-pressed="true">EN</button>
           <button id="lang-ko" class="seg-btn" data-lang="ko" type="button" aria-pressed="false">KO</button>
@@ -46,38 +52,56 @@
         </button>
       </div>
     </div>
-
-    <nav class="tabs container" role="tablist" aria-label="RoastPanel sections">
-      <button id="tab-roast" class="tab is-active" role="tab" aria-selected="true" aria-controls="panel-roast" data-tab="roast" type="button">
-        <span class="tab-ico" aria-hidden="true">🔥</span>
-        <span data-i18n="tabs.roast">100-Person Roast Panel</span>
-      </button>
-      <button id="tab-fine" class="tab" role="tab" aria-selected="false" aria-controls="panel-fine" data-tab="fine" tabindex="-1" type="button">
-        <span class="tab-ico" aria-hidden="true">🔎</span>
-        <span data-i18n="tabs.fine">FinePrint Check</span>
-      </button>
-    </nav>
   </header>
 
   <main id="main" class="container main" tabindex="-1">
     <!-- ============ 100-PERSON ROAST PANEL ============ -->
     <section id="panel-roast" class="tab-panel" role="tabpanel" aria-labelledby="tab-roast">
-      <div class="card control-card">
-        <div class="control-grid">
-          <div class="control-block">
-            <div class="control-head">
-              <span class="control-label" id="spice-label" data-i18n="spice.label">Spice level</span>
-              <span id="spice-desc" class="control-hint"></span>
-            </div>
-            <div class="seg seg-spice" role="group" aria-labelledby="spice-label">
-              <button class="seg-btn spice-1" data-spice="1" type="button" aria-pressed="false">Lv.1 Mild</button>
-              <button class="seg-btn spice-2" data-spice="2" type="button" aria-pressed="false">Lv.2 Honest</button>
-              <button class="seg-btn spice-3 is-active" data-spice="3" type="button" aria-pressed="true">Lv.3 Spicy</button>
-              <button class="seg-btn spice-4" data-spice="4" type="button" aria-pressed="false">Lv.4 Nuclear</button>
-            </div>
-          </div>
 
-          <div class="control-block control-toggles">
+      <!-- 1) INPUT → RUN (the only primary action on the first screen) -->
+      <div class="card input-card hero-input">
+        <label class="field-label" for="roast-input" data-i18n="input.label">Paste your idea, landing-page copy, app pitch or script</label>
+        <textarea id="roast-input" class="textarea" rows="3" maxlength="4000" spellcheck="false" data-i18n-placeholder="input.placeholder"></textarea>
+        <button id="btn-run" class="btn btn-primary btn-hero" type="button">
+          <span aria-hidden="true">🔥</span>
+          <span id="btn-run-label" data-i18n="btn.run">Roast my idea</span>
+        </button>
+        <div class="input-meta">
+          <span id="word-count" class="word-count" aria-live="polite"></span>
+          <span class="hero-sim-note" data-i18n="input.simNote">Simulated AI panel · not real users</span>
+        </div>
+        <p id="status-line" class="status-line" role="status" aria-live="polite"></p>
+      </div>
+
+      <!-- 2) OPTIONS (lower, compact: spice 1 row × 4, BEEP / regional, Try a sample ▾) -->
+      <div class="card options-card">
+        <div class="spice-block">
+          <div class="control-head">
+            <span class="control-label" id="spice-label" data-i18n="spice.label">Spice level</span>
+            <span id="spice-desc" class="control-hint"></span>
+          </div>
+          <div class="seg seg-spice" role="group" aria-labelledby="spice-label">
+            <button class="seg-btn spice-1" data-spice="1" type="button" aria-pressed="false" aria-label="Lv.1 Mild">
+              <span class="spice-lv">Lv.1</span>
+              <span class="spice-txt" data-i18n="spice.1.name">Mild</span>
+            </button>
+            <button class="seg-btn spice-2" data-spice="2" type="button" aria-pressed="false" aria-label="Lv.2 Honest">
+              <span class="spice-lv">Lv.2</span>
+              <span class="spice-txt" data-i18n="spice.2.name">Honest</span>
+            </button>
+            <button class="seg-btn spice-3 is-active" data-spice="3" type="button" aria-pressed="true" aria-label="Lv.3 Spicy">
+              <span class="spice-lv">Lv.3</span>
+              <span class="spice-txt" data-i18n="spice.3.name">Spicy</span>
+            </button>
+            <button class="seg-btn spice-4" data-spice="4" type="button" aria-pressed="false" aria-label="Lv.4 Nuclear">
+              <span class="spice-lv">Lv.4</span>
+              <span class="spice-txt" data-i18n="spice.4.name">Nuclear</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="options-bar">
+          <div class="toggles">
             <div class="toggle-wrap">
               <button id="beep-toggle" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="beep-label">
                 <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -93,42 +117,25 @@
               <span id="regional-hint" class="control-hint"></span>
             </div>
           </div>
+
+          <details class="preset-details" id="preset-details">
+            <summary class="preset-summary">
+              <span data-i18n="input.presets">Try a sample</span>
+              <span class="preset-chev" aria-hidden="true">▾</span>
+            </summary>
+            <div class="preset-row">
+              <button class="chip-btn" type="button" data-preset="bloated" id="preset-bloated" data-i18n="preset.bloated">Bloated subscription app</button>
+              <button class="chip-btn" type="button" data-preset="cafe" id="preset-cafe" data-i18n="preset.cafe">Generic coffee shop pitch</button>
+              <button class="chip-btn" type="button" data-preset="travel" id="preset-travel" data-i18n="preset.travel">Noisy travel Shorts script</button>
+            </div>
+          </details>
         </div>
       </div>
 
-      <div class="card input-card">
-        <label class="field-label" for="roast-input" data-i18n="input.label">Paste your idea, landing page copy, app pitch, or video script</label>
-        <textarea id="roast-input" class="textarea" rows="4" maxlength="4000" spellcheck="false" data-i18n-placeholder="input.placeholder"></textarea>
-        <div class="input-meta">
-          <div class="preset-row">
-            <span class="preset-label" data-i18n="input.presets">Try a preset</span>
-            <button class="chip-btn" type="button" data-preset="bloated" id="preset-bloated" data-i18n="preset.bloated">Bloated subscription app</button>
-            <button class="chip-btn" type="button" data-preset="cafe" id="preset-cafe" data-i18n="preset.cafe">Generic coffee shop pitch</button>
-            <button class="chip-btn" type="button" data-preset="travel" id="preset-travel" data-i18n="preset.travel">Noisy travel Shorts script</button>
-          </div>
-          <span id="word-count" class="word-count" aria-live="polite"></span>
-        </div>
-        <div class="action-row">
-          <button id="btn-run" class="btn btn-primary" type="button">
-            <span aria-hidden="true">🔥</span> <span id="btn-run-label" data-i18n="btn.run">Roast my idea</span>
-          </button>
-          <button id="btn-baseline" class="btn" type="button" disabled>
-            <span aria-hidden="true">📌</span> <span id="btn-baseline-label" data-i18n="btn.saveBaseline">Save v1 baseline</span>
-          </button>
-          <button id="btn-compare" class="btn" type="button" disabled aria-expanded="false" aria-controls="compare-panel">
-            <span aria-hidden="true">⚖️</span> <span data-i18n="btn.compare">Compare v1 vs v2</span>
-          </button>
-          <button id="btn-v2" class="btn btn-ghost" type="button" hidden>
-            <span aria-hidden="true">✨</span> <span data-i18n="btn.loadV2">Load improved v2 draft (demo)</span>
-          </button>
-          <button id="btn-share" class="btn btn-ghost" type="button" disabled>
-            <span aria-hidden="true">🔗</span> <span data-i18n="btn.share">Share Roast Card</span>
-          </button>
-        </div>
-        <p id="status-line" class="status-line" role="status" aria-live="polite"></p>
-      </div>
-
+      <!-- 3) RESULTS -->
       <div id="roast-results" class="results" hidden>
+
+        <!-- 3a) HERO: score + verdict + one-line verdict + 6 compact bars + funnel one-liner -->
         <section class="card summary-card" id="summary-card" aria-labelledby="score-heading">
           <h2 id="score-heading" class="sr-only" data-i18n="results.overall">Overall score</h2>
           <div class="summary-top">
@@ -145,54 +152,97 @@
             <div class="summary-main">
               <div class="summary-chips">
                 <span id="verdict-badge" class="verdict-badge verdict-rework">REWORK</span>
-                <span class="sim-chip"><span aria-hidden="true">🤖</span> <span data-i18n="results.panelLabel">Simulated AI Panel (pre-launch critique)</span></span>
+                <span class="sim-chip"><span aria-hidden="true">🤖</span> <span data-i18n="results.panelLabel">Simulated AI Panel · not real users</span></span>
                 <span id="source-badge" class="source-chip">Local engine</span>
               </div>
               <p id="verdict-line" class="verdict-line"></p>
-              <p class="fine-note" data-i18n="results.simNote">Deterministic rules applied to your text — not real human feedback.</p>
-            </div>
-            <div class="summary-dims">
-              <h2 class="mini-title" data-i18n="dims.title">Score breakdown</h2>
-              <div id="dims-list" class="dims-list"></div>
+              <p class="fine-note" data-i18n="results.simNote">Fixed rules on your text — simulated, not real human feedback.</p>
             </div>
           </div>
 
-          <div class="funnel-block">
-            <div class="block-head">
-              <h2 class="mini-title" data-i18n="funnel.title">Simulated funnel</h2>
-              <span class="block-sub" data-i18n="funnel.sub">out of 100 panelists</span>
-            </div>
-            <div id="funnel-list" class="funnel-list"></div>
-            <p class="fine-note" data-i18n="funnel.note">Simulated counts out of 100 — not real analytics.</p>
+          <div class="summary-dims">
+            <h2 class="mini-title" data-i18n="dims.title">Score breakdown</h2>
+            <div id="dims-list" class="dims-list"></div>
+          </div>
+
+          <div class="funnel-strip">
+            <p id="funnel-brief" class="funnel-brief"></p>
+            <details class="fold-mini" id="funnel-details">
+              <summary data-i18n="funnel.summary">Funnel detail (simulated)</summary>
+              <div id="funnel-list" class="funnel-list"></div>
+              <p class="fine-note" data-i18n="funnel.note">Simulated counts out of 100 — not real analytics.</p>
+            </details>
           </div>
         </section>
 
-        <section id="quiet-card" class="card quiet-card" aria-labelledby="quiet-title">
+        <!-- 3b) UNIFIED TOP 3: one card per issue = roast → quote → rewrite -->
+        <section class="card truths-card" aria-labelledby="truths-title">
           <div class="block-head">
             <div>
-              <h2 id="quiet-title" class="section-title" data-i18n="quiet.title">Sound-off check</h2>
-              <p class="block-sub" data-i18n="quiet.sub">Read it muted: do the core message, the opening hook and the CTA still land?</p>
+              <h2 id="truths-title" class="section-title" data-i18n="truths.title">Top 3 — fix these first</h2>
+              <p class="block-sub" data-i18n="truths.sub">One card per problem: the roast, the line from your text, and the rewrite.</p>
             </div>
-            <div class="quiet-head-right">
-              <span id="quiet-verdict" class="verdict-badge quiet-fail">FAIL</span>
-              <span id="quiet-summary" class="block-sub"></span>
-            </div>
+            <p class="beat-legend" data-i18n="beat.legend">🔥 Roast → 🎯 Evidence → 🛠️ Try this instead (Before → After)</p>
           </div>
-          <div id="quiet-checks" class="quiet-checks"></div>
-          <p class="fine-note" data-i18n="quiet.legend">PASS / WARN / FAIL · every check keeps the 3-beat (roast → evidence → fix).</p>
+          <ol id="truths-list" class="truths-list"></ol>
         </section>
 
-        <section id="gates-card" class="card gates-card" aria-labelledby="gates-title">
-          <div class="block-head">
-            <div>
-              <h2 id="gates-title" class="section-title" data-i18n="gates.title">Hard gates</h2>
-              <p class="block-sub" data-i18n="gates.sub">Must-pass checks from the production playbook. A HOLD means fix it before you publish.</p>
-            </div>
-            <span id="gates-summary" class="block-sub"></span>
+        <!-- 3c) COLLAPSED: sound-off check & hard gates (summary line is visible) -->
+        <details class="card fold-card quiet-card" id="quiet-card">
+          <summary class="fold-summary">
+            <span class="fold-ico" aria-hidden="true">🔇</span>
+            <span class="fold-title" data-i18n="quiet.title">Sound-off check</span>
+            <span id="quiet-verdict" class="verdict-badge quiet-fail">FAIL</span>
+            <span id="quiet-summary" class="fold-sub"></span>
+            <span class="fold-chev" aria-hidden="true">▾</span>
+          </summary>
+          <div class="fold-body">
+            <h2 id="quiet-title" class="sr-only" data-i18n="quiet.title">Sound-off check</h2>
+            <p class="block-sub" data-i18n="quiet.sub">Read it muted: do the core message, the opening hook and the CTA still land?</p>
+            <div id="quiet-checks" class="quiet-checks"></div>
+            <p class="fine-note" data-i18n="quiet.legend">PASS / WARN / FAIL · every check keeps the 3-beat (roast → evidence → fix).</p>
           </div>
-          <ul id="gates-list" class="gates-list"></ul>
-        </section>
+        </details>
 
+        <details class="card fold-card gates-card" id="gates-card">
+          <summary class="fold-summary">
+            <span class="fold-ico" aria-hidden="true">🚧</span>
+            <span class="fold-title" data-i18n="gates.title">Hard gates</span>
+            <span id="gates-summary" class="fold-sub"></span>
+            <span class="fold-chev" aria-hidden="true">▾</span>
+          </summary>
+          <div class="fold-body">
+            <h2 id="gates-title" class="sr-only" data-i18n="gates.title">Hard gates</h2>
+            <p class="block-sub" data-i18n="gates.sub">Must-pass checks from the production playbook. A HOLD means fix it before you publish.</p>
+            <ul id="gates-list" class="gates-list"></ul>
+          </div>
+        </details>
+
+        <!-- 3d) COLLAPSED: 100 reviewer comments (sample) -->
+        <details class="card fold-card personas-card" id="personas-details">
+          <summary class="fold-summary">
+            <span class="fold-ico" aria-hidden="true">👥</span>
+            <span class="fold-title" data-i18n="persona.title">Reviewer comments (sample)</span>
+            <span id="persona-count" class="fold-sub" aria-live="polite"></span>
+            <span class="fold-chev" aria-hidden="true">▾</span>
+          </summary>
+          <div class="fold-body">
+            <p class="block-sub" data-i18n="persona.sub">100 simulated reviewers — each one roasts, quotes your line, and says what to change.</p>
+            <div class="personas-head">
+              <label class="search-wrap">
+                <span class="sr-only" data-i18n="persona.searchLabel">Search personas</span>
+                <input id="persona-search" class="search-input" type="search" autocomplete="off" data-i18n-placeholder="persona.search">
+              </label>
+            </div>
+            <div id="persona-chips" class="chip-row" role="group" aria-label="Archetype filter"></div>
+            <div id="persona-grid" class="persona-grid"></div>
+            <div class="personas-foot">
+              <button id="persona-more" class="btn" type="button" data-i18n="persona.more">Show 12 more</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 3e) COMPARE (opens from the toolbar) -->
         <section id="compare-panel" class="card compare-card" hidden aria-labelledby="compare-title">
           <div class="block-head">
             <h2 id="compare-title" class="section-title" data-i18n="compare.title">v1 → v2 comparison</h2>
@@ -201,48 +251,36 @@
           <div id="compare-body"></div>
         </section>
 
-        <div class="grid-2">
-          <section class="card truths-card" aria-labelledby="truths-title">
-            <h2 id="truths-title" class="section-title" data-i18n="truths.title">Top 3 — Roast, Evidence, Fix</h2>
-            <p class="beat-legend" data-i18n="beat.legend">🔥 Roast → 🎯 Evidence → 🛠️ Try this instead (Before → After)</p>
-            <ol id="truths-list" class="truths-list"></ol>
-          </section>
-          <section class="card fixes-card" aria-labelledby="fixes-title">
-            <h2 id="fixes-title" class="section-title" data-i18n="fixes.title">3 Fix Actions (Before → After)</h2>
-            <ol id="fixes-list" class="fixes-list"></ol>
-          </section>
+        <!-- 3f) RESULT TOOLBAR: v1/v2 compare + share live here, never on the first screen -->
+        <div class="card result-toolbar" id="result-toolbar">
+          <span class="toolbar-label" data-i18n="toolbar.label">Compare versions or share</span>
+          <div class="toolbar-actions">
+            <button id="btn-baseline" class="btn" type="button" disabled>
+              <span aria-hidden="true">📌</span> <span id="btn-baseline-label" data-i18n="btn.saveBaseline">Save v1 baseline</span>
+            </button>
+            <button id="btn-compare" class="btn" type="button" disabled aria-expanded="false" aria-controls="compare-panel">
+              <span aria-hidden="true">⚖️</span> <span data-i18n="btn.compare">Compare v1 vs v2</span>
+            </button>
+            <button id="btn-v2" class="btn btn-ghost" type="button" hidden>
+              <span aria-hidden="true">✨</span> <span data-i18n="btn.loadV2">Load improved v2 (demo)</span>
+            </button>
+            <button id="btn-share" class="btn btn-ghost" type="button" disabled>
+              <span aria-hidden="true">🔗</span> <span data-i18n="btn.share">Share Roast Card</span>
+            </button>
+          </div>
         </div>
-
-        <section class="card personas-card" aria-labelledby="personas-title">
-          <div class="personas-head">
-            <div>
-              <h2 id="personas-title" class="section-title" data-i18n="persona.title">Sample persona cards</h2>
-              <p class="block-sub" data-i18n="persona.sub">100 simulated reviewers. Search or filter by archetype.</p>
-            </div>
-            <label class="search-wrap">
-              <span class="sr-only" data-i18n="persona.searchLabel">Search personas</span>
-              <input id="persona-search" class="search-input" type="search" autocomplete="off" data-i18n-placeholder="persona.search">
-            </label>
-          </div>
-          <div id="persona-chips" class="chip-row" role="group" aria-label="Archetype filter"></div>
-          <p id="persona-count" class="persona-count" aria-live="polite"></p>
-          <div id="persona-grid" class="persona-grid"></div>
-          <div class="personas-foot">
-            <button id="persona-more" class="btn" type="button" data-i18n="persona.more">Show 12 more</button>
-          </div>
-        </section>
       </div>
     </section>
 
     <!-- ============ FINEPRINT CHECK ============ -->
     <section id="panel-fine" class="tab-panel" role="tabpanel" aria-labelledby="tab-fine" hidden>
-      <div class="card input-card">
+      <div class="card input-card fp-input-card">
         <h2 class="section-title" data-i18n="tabs.fine">FinePrint Check</h2>
         <p class="lead" data-i18n="fine.lead">Paste a Terms of Service excerpt, subscription checkout copy, privacy policy, or a creator caption. We flag the traps and translate them into plain language.</p>
         <p class="fine-note" data-i18n="fine.noSpice">FinePrint uses the same Spice level and BEEP switch as the roast tab.</p>
         <label class="field-label" for="fp-input" data-i18n="fine.inputLabel">Fine print or caption to check</label>
         <textarea id="fp-input" class="textarea" rows="5" maxlength="6000" spellcheck="false" data-i18n-placeholder="fine.placeholder"></textarea>
-        <div class="input-meta">
+        <div class="input-meta fp-preset-meta">
           <div class="preset-row">
             <span class="preset-label" data-i18n="fine.presets">Try a preset</span>
             <button class="chip-btn" type="button" data-fp-preset="tos" id="fp-preset-tos" data-i18n="fine.presetTos">Predatory subscription ToS</button>
@@ -253,11 +291,9 @@
           <input type="checkbox" id="fp-uses-ai">
           <span data-i18n="fine.usesAI">This post uses AI voice, AI visuals, or an AI script</span>
         </label>
-        <div class="action-row">
-          <button id="fp-run" class="btn btn-primary" type="button">
-            <span aria-hidden="true">🔎</span> <span id="fp-run-label" data-i18n="fine.run">Check the fine print</span>
-          </button>
-        </div>
+        <button id="fp-run" class="btn btn-primary btn-hero" type="button">
+          <span aria-hidden="true">🔎</span> <span id="fp-run-label" data-i18n="fine.run">Check the fine print</span>
+        </button>
         <p id="fp-status" class="status-line" role="status" aria-live="polite"></p>
       </div>
 
@@ -288,9 +324,15 @@
   </main>
 
   <footer class="app-footer">
-    <div class="container">
-      <p data-i18n="footer.note">Bedrock (Nova Micro) rewrites the roast wording only · deterministic engine owns scores, quotes, quietCheck &amp; hard gates · Simulated AI Panel (not real human feedback) · Not legal advice.</p>
-      <p class="fine-note" data-i18n="footer.disclaimer">RoastPanel v0.3 — Amazon Bedrock (Nova Micro) rewrites the roast wording only; every score, verdict, quote, quietCheck result and hard gate comes from the deterministic engine in Node/browser, and if Bedrock is slow, rate-limited or capped the browser keeps its local engine result.</p>
+    <div class="container footer-inner">
+      <p class="footer-promise brand-promise" data-i18n="brand.promise">Nuclear honesty. Senior-editor fixes.</p>
+      <p class="footer-meta">
+        <span class="pill pill-ver" data-i18n="brand.version">v0.4 · Bedrock</span>
+        <span class="honesty-chip"><span class="honesty-long" data-i18n="brand.honesty">Simulated AI Panel (pre-launch critique)</span><span class="honesty-short" data-i18n="brand.honestyShort">Simulated AI Panel</span></span>
+        <span class="footer-tagline" data-i18n="brand.tagline">100 simulated reviewers roast your idea — then show the evidence and rewrite the line.</span>
+      </p>
+      <p class="footer-note" data-i18n="footer.note">Simulated AI panel (not real users) · Amazon Bedrock rewrites the roast wording only · scores, quotes and checks come from fixed rules on your text · Not legal advice.</p>
+      <p class="fine-note" data-i18n="footer.disclaimer">RoastPanel v0.4 — if Bedrock is slow, rate-limited or out of quota, the built-in rules result stays.</p>
     </div>
   </footer>
 
